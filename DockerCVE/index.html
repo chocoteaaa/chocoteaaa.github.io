@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Docker常识及怎么在Vulhub进行CVE复现 | choco</title><meta name="author" content="Teaaa"><meta name="copyright" content="Teaaa"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="2026.12.12 - 补充一下 Docker 常识 常识简介略 Docker 核心对象 镜像 Image：只读模板，包含代码、运行时、库、配置；分层存储、写时复制（overlay2）；  保存在 Docker 存储（默认 &#x2F;var&#x2F;lib&#x2F;docker），独立于容器；  来源：docker pull 拉取、docker build 自建；不手动 rmi 就一直保留。  Dockerfile 用">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Docker常识及怎么在Vulhub进行CVE复现">
+<meta property="og:url" content="http://example.com/DockerCVE/index.html">
+<meta property="og:site_name" content="choco">
+<meta property="og:description" content="2026.12.12 - 补充一下 Docker 常识 常识简介略 Docker 核心对象 镜像 Image：只读模板，包含代码、运行时、库、配置；分层存储、写时复制（overlay2）；  保存在 Docker 存储（默认 &#x2F;var&#x2F;lib&#x2F;docker），独立于容器；  来源：docker pull 拉取、docker build 自建；不手动 rmi 就一直保留。  Dockerfile 用">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://example.com/img/head.jpg">
+<meta property="article:published_time" content="2026-08-26T16:32:23.127Z">
+<meta property="article:modified_time" content="2026-12-12T14:20:02.892Z">
+<meta property="article:author" content="Teaaa">
+<meta property="article:tag" content="CVE">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Vulhub">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/img/head.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Docker常识及怎么在Vulhub进行CVE复现",
+  "url": "http://example.com/DockerCVE/",
+  "image": "http://example.com/img/head.jpg",
+  "datePublished": "2026-08-26T16:32:23.127Z",
+  "dateModified": "2026-12-12T14:20:02.892Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Teaaa",
+      "url": "http://www.baidu.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/nailong.jpg"><link rel="canonical" href="http://example.com/DockerCVE/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.1.260810"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":-1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Docker常识及怎么在Vulhub进行CVE复现',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+  /* 明亮模式 */
+  #body-wrap #recent-posts > .recent-post-item,
+  #body-wrap .recent-post-item,
+  #body-wrap #aside-content .card-widget,
+  #body-wrap .layout > div:first-child:not(.recent-posts),
+  #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  #body-wrap #pagination .page-number:not(.current),
+  #body-wrap #pagination .extend {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 16px -4px rgba(138, 138, 138, 0.15);
+      transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  }
+  #body-wrap #pagination .page-number:not(.current):hover,
+  #body-wrap #pagination .extend:hover {
+      background: #ff7142d2;
+      border-color: #ff7142d2;
+      color: #fff;
+  }
+  /* 夜间模式 */
+  html[data-theme="dark"] #body-wrap #recent-posts > .recent-post-item,
+  html[data-theme="dark"] #body-wrap .recent-post-item,
+  html[data-theme="dark"] #body-wrap #aside-content .card-widget,
+  html[data-theme="dark"] #body-wrap .layout > div:first-child:not(.recent-posts),
+  html[data-theme="dark"] #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  html[data-theme="dark"] #body-wrap #pagination .page-number:not(.current),
+  html[data-theme="dark"] #body-wrap #pagination .extend {
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+  /*亮色模式强制文字颜色*/
+  .recent-post-item .article-title{
+    color:#111 !important;
+  }
+  .recent-post-item .article-meta-wrap,
+  .recent-post-item .content{
+      color:#222 !important;
+  }
+  /*夜间模式文字颜色*/
+  html[data-theme="dark"] .recent-post-item .article-title{
+    color:#f1f1f1 !important;
+  }
+  html[data-theme="dark"] .recent-post-item .article-meta-wrap,
+  html[data-theme="dark"] .recent-post-item .content{
+    color:#dddddd !important;
+  }
+
+  code:not(pre > code) {
+    color: #c94848 !important;  /* 深紫：#7c3aed */
+  }
+
+  
+</style>
+<meta name="generator" content="Hexo 7.3.0"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/dahai.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">50</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">44</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/yuan.png" alt="Logo"><span class="site-name">choco</span></a><a class="nav-page-title" href="/"><span class="site-name">Docker常识及怎么在Vulhub进行CVE复现</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Docker常识及怎么在Vulhub进行CVE复现</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-08-26T16:32:23.127Z" title="发表于 2026-08-27 00:32:23">2026-08-27</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-12T14:20:02.892Z" title="更新于 2026-12-12 22:20:02">2026-12-12</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">1703</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>7 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>2026.12.12 - 补充一下 Docker 常识</p>
+<h1 id="常识"><a href="#常识" class="headerlink" title="常识"></a>常识</h1><p>简介略</p>
+<h2 id="Docker-核心对象"><a href="#Docker-核心对象" class="headerlink" title="Docker 核心对象"></a>Docker 核心对象</h2><ul>
+<li><p><strong>镜像 Image</strong>：只读模板，包含代码、运行时、库、配置；分层存储、写时复制（overlay2）；</p>
+<ul>
+<li><p>保存在 Docker 存储（默认 <code>/var/lib/docker</code>），独立于容器；</p>
+</li>
+<li><p>来源：<code>docker pull</code> 拉取、<code>docker build</code> 自建；不手动 <code>rmi</code> 就一直保留。</p>
+</li>
+<li><p><code>Dockerfile</code> 用来构建镜像。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>容器 Container</strong>：镜像的运行实例；默认数据临时，删除容器数据就丢；</p>
+<ul>
+<li>可以启停、删除。</li>
+<li>镜像不受影响；多个容器可共用同一个镜像。</li>
+</ul>
+</li>
+<li><p><strong>Dockerfile</strong>：构建脚本，<code>FROM</code>、<code>COPY</code>、<code>RUN</code>、<code>EXPOSE</code>、<code>CMD</code> 等指令。</p>
+</li>
+<li><p>Volume &#x2F; Bind Mount：持久化数据。</p>
+<ul>
+<li>Volume：Docker 管理，推荐方式；</li>
+<li>Bind Mount：直接映射宿主机任意路径（复现日志时用到的方式）。</li>
+<li>容器默认可写层随容器删除丢失。</li>
+</ul>
+</li>
+<li><p>网络</p>
+<ul>
+<li><code>bridge</code>：默认<ul>
+<li>同主机、compose服务内容器互通；</li>
+<li>分开启动的容器默认不在同一网络，需配置。</li>
+</ul>
+</li>
+<li><code>host</code>：直接复用宿主机网络栈；</li>
+<li><code>none</code>：无网络；</li>
+<li>支持自定义 bridge，容器可用容器名互相解析。</li>
+</ul>
+</li>
+<li><p><strong>Docker Compose</strong>：单机多容器编排，用 <code>docker-compose.yml</code> 一次性启动一组关联服务（web、数据库等）。</p>
+</li>
+</ul>
+<blockquote>
+<p>重点是加粗的部分。</p>
+<p><code>docker-compose.yml</code>的作用：把一组容器的<strong>镜像名称、端口映射、挂载、网络、环境变量、依赖顺序</strong>一次性写好，多个容器关联编排，而不是 “镜像清单” 本身。</p>
+</blockquote>
+<h2 id="Docker-的启动类别"><a href="#Docker-的启动类别" class="headerlink" title="Docker 的启动类别"></a>Docker 的启动类别</h2><p>主要是手动 <code>docker run</code> 和 <code>docker compose</code>两命令区分者：</p>
+<ol>
+<li><code>docker run</code>：适合<strong>单容器、临时调试、一次性测试</strong>；命令长，多服务不好维护。</li>
+<li><code>docker compose</code>：依靠 <code>docker-compose.yml</code>（编排配置文件，不是镜像清单）管理一组服务。</li>
+</ol>
+<blockquote>
+<p><code>docker-compose.yml</code> 本身不是镜像，是配置文件（<strong>服务编排描述文件</strong>）：</p>
+<ul>
+<li>配置里如果写 <code>image: nginx:alpine</code>：Compose 会先检查本地有没有这个镜像，没有就自动 <code>pull</code> 拉取，然后启动容器。</li>
+<li>如果写 <code>build: .</code>：Compose 不会去拉，而是在指定目录找 <code>Dockerfile</code>，<strong>先本地构建出镜像</strong>，再用这个镜像启动容器。</li>
+<li><code>up -d</code> 后台启动；<code>down</code> 停止并删除该 compose 管理的容器、默认网络（不删镜像、volume）</li>
+<li>旧版 <code>docker-compose</code>（横杠），新版 <code>docker compose</code>（空格）</li>
+</ul>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th align="left">方式</th>
+<th align="left">镜像来源</th>
+<th align="left">动作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>docker run</code></td>
+<td align="left">本地已有 &#x2F; 手动 pull</td>
+<td align="left">单容器启动</td>
+</tr>
+<tr>
+<td align="left">Compose <code>image:</code></td>
+<td align="left">本地无则自动 pull</td>
+<td align="left">拉取 + 启动</td>
+</tr>
+<tr>
+<td align="left">Compose <code>build:</code></td>
+<td align="left">Dockerfile 本地构建</td>
+<td align="left">构建镜像 + 启动</td>
+</tr>
+</tbody></table>
+<h2 id="拉取镜像须知"><a href="#拉取镜像须知" class="headerlink" title="拉取镜像须知"></a>拉取镜像须知</h2><p><strong>Docker 的镜像层面是统一的</strong>，不管是 <code>docker pull</code> 手动拉，还是 compose 里（写 <code>image:</code>） 自动拉，镜像最后都存在 Docker 本地存储，和容器、yml 文件位置无关。</p>
+<h3 id="只不过要注意两点："><a href="#只不过要注意两点：" class="headerlink" title="只不过要注意两点："></a>只不过要注意两点：</h3><p>1、<code>docker pull</code> 不需要配置文件、不需要特定目录 它只是单纯拉镜像，在哪执行都可以。</p>
+<p>2、<code>docker compose</code> 要进特定的目录，因为要找 yml，它默认读取当前目录下的 <code>docker-compose.yml</code>。</p>
+<ul>
+<li>不在这个目录执行，它找不到这份服务定义；</li>
+<li>也可以用 <code>-f /path/to/xxx.yml</code> 指定路径，不用 cd 进去。</li>
+</ul>
+<blockquote>
+<p>镜像拉下来之后，任何地方都可以拿来启动容器。注意不要不同地方拉相同的靶场即可。</p>
+</blockquote>
+<p>所以你如果想给复现好的漏洞加一个 Nginx 反代，那么可以再拉一个 Nginx 镜像，起容器时配置好与现有的靶场网络即可 。这里拉的漏洞需要在 Vulhub 的 yml 文件所在位置，而 Nginx 就不用管在哪个文件了。</p>
+<h2 id="常用基础命令"><a href="#常用基础命令" class="headerlink" title="常用基础命令"></a>常用基础命令</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 版本</span></span><br><span class="line">docker version</span><br><span class="line"><span class="comment"># 拉取镜像</span></span><br><span class="line">docker pull nginx</span><br><span class="line"><span class="comment"># 列出本地镜像</span></span><br><span class="line">docker images</span><br><span class="line"><span class="comment"># 构建镜像</span></span><br><span class="line">docker build -t myapp:v1 .</span><br><span class="line"><span class="comment"># 删除镜像</span></span><br><span class="line">docker rmi myapp:v1</span><br><span class="line"></span><br><span class="line"><span class="comment"># 运行容器</span></span><br><span class="line"><span class="comment"># -d 后台；-p 宿主机端口:容器端口；--name 命名；-v 挂载；-it 交互式终端</span></span><br><span class="line">docker run -d --name nginx-demo -p 8080:80 nginx</span><br><span class="line"><span class="comment"># 查看运行中容器</span></span><br><span class="line">docker ps</span><br><span class="line"><span class="comment"># 查看全部（含停止）</span></span><br><span class="line">docker ps -a</span><br><span class="line"><span class="comment"># 停止、启动、重启</span></span><br><span class="line">docker stop nginx-demo</span><br><span class="line">docker start nginx-demo</span><br><span class="line">docker restart nginx-demo</span><br><span class="line"><span class="comment"># 进入运行容器</span></span><br><span class="line">docker <span class="built_in">exec</span> -it nginx-demo bash</span><br><span class="line"><span class="comment"># 查看日志</span></span><br><span class="line">docker logs nginx-demo</span><br><span class="line"><span class="comment"># 删除容器</span></span><br><span class="line">docker <span class="built_in">rm</span> nginx-demo</span><br><span class="line"><span class="comment"># 清理无用资源</span></span><br><span class="line">docker system prune</span><br></pre></td></tr></table></figure>
+
+<h3 id="Compose-常用："><a href="#Compose-常用：" class="headerlink" title="Compose 常用："></a>Compose 常用：</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">docker compose up -d</span><br><span class="line">docker compose down</span><br><span class="line">docker compose logs -f</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="安全相关"><a href="#安全相关" class="headerlink" title="安全相关"></a>安全相关</h2><ul>
+<li>容器默认隔离不是强安全沙箱，不要随意 <code>--privileged</code>；</li>
+<li>端口映射理解：<code>-p</code> 是 iptables 转发，不是容器内部自动开放；<code>EXPOSE</code> 只是文档声明，不代表实际暴露；</li>
+<li>挂载 bind mount 权限风险：容器内拿到宿主机对应目录读写；</li>
+<li>镜像供应链风险：拉取公共镜像前留意版本、漏洞；</li>
+<li>日志：容器 stdout&#x2F;stderr 默认可被 <code>docker logs</code> 读取；如果 bind mount 日志文件到宿主机，docker logs 就看不到对应日志。</li>
+</ul>
+<h1 id="复现步骤"><a href="#复现步骤" class="headerlink" title="复现步骤"></a>复现步骤</h1><p>1、启动靶场（重点：<strong>必须进入漏洞子目录</strong>，读取该目录下 docker‑compose.yml）</p>
+<p>示例 1：Log4j2 CVE‑2021‑44228</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">cd ~/vulhub/log4j/CVE-2021-44228</span><br><span class="line">sudo docker compose up -d</span><br></pre></td></tr></table></figure>
+
+<p>示例 2：Tomcat CVE‑2025‑24813</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">cd ~/vulhub/tomcat/CVE-2025-24813</span><br><span class="line">sudo docker compose up -d</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>-d</code>：后台运行容器，不阻塞终端</li>
+<li>启动会自动拉取漏洞镜像，创建容器</li>
+</ul>
+<p>2、查看运行状态</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">#查看正在运行容器</span><br><span class="line">sudo docker ps</span><br><span class="line">#查看当前靶场的compose状态（必须在漏洞目录执行）</span><br><span class="line">sudo docker compose ps</span><br></pre></td></tr></table></figure>
+
+<p>3、获取 Ubuntu 虚拟机访问 IP（浏览器 &#x2F; Burp 访问）</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ip a</span><br></pre></td></tr></table></figure>
+
+<p>拿到 <code>ens33</code> 的 inet 地址，例如 <code>192.168.x.x</code>，<strong>这个是 your‑ip，不是容器内部 IP</strong>GitHub。</p>
+<blockquote>
+<p>访问格式：<code>http://192.168.x.x:端口</code>，每个漏洞 README 里写好端口。</p>
+</blockquote>
+<blockquote>
+<p>每个漏洞文件夹里面有<code>README.md</code>，里面写复现 payload、访问端口。</p>
+</blockquote>
+<p>4、、实验结束销毁环境❗（一定要在漏洞对应的文件夹执行）</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sudo docker compose down -v</span><br></pre></td></tr></table></figure>
+
+<p><code>‑v</code>：删除容器 + 数据卷，环境彻底清理干净，不留残留，避免多个靶场互相干扰GitHub。</p>
+<hr>
+<p>注意事项</p>
+<ol>
+<li>不要在 vulhub 根目录执行<code>docker compose up</code>，必须进入对应 CVE 子文件夹。</li>
+<li>端口冲突：虚拟机已有程序占用端口，修改<code>docker‑compose.yml</code>的 ports 映射。</li>
+<li>镜像拉取慢：确认 <code>/etc/docker/daemon.json</code> 国内加速器配置正确。</li>
+<li>文档里<code>your‑ip</code>&#x3D;Ubuntu 虚拟机 IP，<strong>不是宿主机 Windows，不是 docker 容器 ip</strong>GitHub。</li>
+<li>只做学习复现，<strong>不要把漏洞环境暴露到公网</strong>。</li>
+</ol>
+<h3 id="复现完整流程（vulhub）"><a href="#复现完整流程（vulhub）" class="headerlink" title="复现完整流程（vulhub）"></a>复现完整流程（vulhub）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">git clone https://github.com/vulhub/vulhub.git</span><br><span class="line">cd vulhub/log4j/CVE-2021-44228</span><br><span class="line">sudo docker compose up -d     # 拉镜像、启动靶场</span><br><span class="line">sudo docker ps                 # 确认容器运行</span><br><span class="line">ip a                           # 获取虚拟机IP访问页面</span><br><span class="line">sudo docker compose down -v    # 实验结束销毁</span><br></pre></td></tr></table></figure>
+
+
+
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="http://www.baidu.com">Teaaa</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://example.com/DockerCVE/">http://example.com/DockerCVE/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://example.com" target="_blank">choco</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/CVE/">CVE</a><a class="post-meta__tags" href="/tags/Docker/">Docker</a><a class="post-meta__tags" href="/tags/Vulhub/">Vulhub</a></div><div class="post-share"><div class="social-share" data-image="/img/head.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/SQLi1/" title="SQL注入基础及防护"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">SQL注入基础及防护</div></div><div class="info-2"><div class="info-item-1">​       很久之前学的，现在来总结一下，有点一些细节忘记了，有错误不足之处望指出。👀，防护方式写在下面了。 ​    大多数的web应用都需要与数据库进行交互，在web表单，cookie及输入参数等收到的值传递给 sql 查询之前（该查询在数据库服务器上执行），web应用开发人员没有对其进行验证或者过滤不充分，那么通常会出现sql注入漏洞。 ​    SQL注入漏洞一般是拿来获取数据库信息的，如果攻击者能够修改sql语句，那么该语句将与应用的用户具有相同的权限。当使用sql服务器执行与操作系统交互命令时，该进程将与执行命令的组件（如数据库服务器、应用服务器或web服务器）拥有相同的权限，这种权限的级别通常很高。如果攻击者执行以上恶意代码的插入操作成功，那么用户数据库服务器或者整个应用会遭到破坏，甚至被控制。  ​    简单来说就是开发者没有对用户的输入做出严格的限制，导致用户可以通过恶意的输入拼接正常的sql语句最后执行命令。  MySQL基操在这之前简单提一提Mysql最基本的库、表、数据(增删改查)等操作。 库操作123456789101112-- 查看所有数据库S...</div></div></div></a><a class="pagination-related" href="/butterfly%E4%B8%BB%E9%A2%98%E9%83%A8%E7%BD%B2%E5%BF%83%E5%BE%97/" title="butterfly主题部署心得"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">butterfly主题部署心得</div></div><div class="info-2"><div class="info-item-1">记得刚开始学web时候看到学长的博客，暖色调十分唯美，还有动态打字效果，太酷了，被学长带着部署了一个hexo+github的博客，一开始简简单单选的cactus（仙人掌）主题，说是简洁高端大气上档次，但是自己还是想做一个像他们一样的页面。 现在把这个博客主题换了一下，github上也改了下，用了butterfly这个主题，改了半天终于差不多了，记录一下自己怎么搞的，忘了也看得懂，基础部署就不说了，主要是在butterfly主题的config.yml文件里操作。 Menu菜单，这里面没啥好说的，注意格式就行了，就主页有什么东西能点 123456menu:   主页: / || fas fa-home   关于: /about/ || fas fa-user   归档: /archives/ || fa fa-folder-open   标签: /tags/ || fa fa-tags   友链: /links/ || fa fa-link  Code blocks代码块，终于知道那些好看的苹果风格代码块怎么来的了！ 123456789101112131415code_blocks:...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/Log4j2/" title="Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-12</div><div class="info-item-2">Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介</div></div><div class="info-2"><div class="info-item-1">CONTENT CVSS 介绍 Apache Log4j2 JNDI 注入漏洞介绍 Docker 搭建  Log4j2 靶场 含 Nginx 反代 添加自定义日志字段 Bind mount 挂载实现日志存储    简介大家常说的 Log4j2 漏洞一般指 Log4Shell，即 CVE‑2021‑44228，是 2021 年底爆发、CVSS 满分 10 的高危远程代码执行漏洞；后续还有几个配套漏洞，需要区分开 居然是满分的，这得看一看怎么个事，不过先介绍一下什么是 CVSS 评分？  CVSS 评分CVSS &#x3D; Common Vulnerability Scoring System，通用漏洞评分系统，由 FIRST 维护，是一套开源、厂商中立的标准框架，用来量化安全漏洞的严重程度，分值范围 0.0～10.0，10 分最严重 它不是直接等于业务风险，只是漏洞本身严重度的参考指标；一般配合资产重要性、实际环境再做风险判断。 CVSS 版本历程 v2：低、中、高（已逐步不再给新 CVE 打分） v3.x：Low（0.1–3.9）、Medium（4.0–6.9）、High（7....</div></div></div></a><a class="pagination-related" href="/SSTIThymeleaf/" title="极简Thymeleaf漏洞复现(CVE-2026-40478...)"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-17</div><div class="info-item-2">极简Thymeleaf漏洞复现(CVE-2026-40478...)</div></div><div class="info-2"><div class="info-item-1">前情基础Thymeleaf 是 Java 生态的模板引擎（和 Jinja2、Freemarker、Velocity 同类），专门用于 SpringBoot 项目，用来渲染 HTML 页面。 Vulhub 没有专门的靶场，因此写了一个极其简单的故意保留漏洞的 Spring Boot Web 应用，用于学习 &#x2F; 演示 Java Thymeleaf 服务端模板注入（SSTI） 本靶场以 IDEA 为例，项目不对应”一个” CVE —— 它复现的是 Thymeleaf SSTI 的通用技术，而这种经典形态的根因在应用代码(把输入拼进视图名)，不是 Thymeleaf 库的缺陷，所以没有 CVE，但可参考下表：    CVE 影响版本 修复版本 说明    CVE-2026-40478 Thymeleaf ≤ 3.1.3 3.1.4.RELEASE CVSS 9.1;预检只拦 new (ASCII 空格),tab&#x2F;换行溜过;类型黑名单只限 java.*   CVE-2026-40477 Thymeleaf ≤ 3.1.3 3.1.4.RELEASE 同批;未限制可访问对...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Teaaa</div><div class="author-info-description">一万年太久只争朝夕</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">50</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">44</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写着玩的，若有问题望指出😲</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%B8%B8%E8%AF%86"><span class="toc-number">1.</span> <span class="toc-text">常识</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Docker-%E6%A0%B8%E5%BF%83%E5%AF%B9%E8%B1%A1"><span class="toc-number">1.1.</span> <span class="toc-text">Docker 核心对象</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Docker-%E7%9A%84%E5%90%AF%E5%8A%A8%E7%B1%BB%E5%88%AB"><span class="toc-number">1.2.</span> <span class="toc-text">Docker 的启动类别</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8B%89%E5%8F%96%E9%95%9C%E5%83%8F%E9%A1%BB%E7%9F%A5"><span class="toc-number">1.3.</span> <span class="toc-text">拉取镜像须知</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AA%E4%B8%8D%E8%BF%87%E8%A6%81%E6%B3%A8%E6%84%8F%E4%B8%A4%E7%82%B9%EF%BC%9A"><span class="toc-number">1.3.1.</span> <span class="toc-text">只不过要注意两点：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E7%94%A8%E5%9F%BA%E7%A1%80%E5%91%BD%E4%BB%A4"><span class="toc-number">1.4.</span> <span class="toc-text">常用基础命令</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Compose-%E5%B8%B8%E7%94%A8%EF%BC%9A"><span class="toc-number">1.4.1.</span> <span class="toc-text">Compose 常用：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E7%9B%B8%E5%85%B3"><span class="toc-number">1.5.</span> <span class="toc-text">安全相关</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%A4%8D%E7%8E%B0%E6%AD%A5%E9%AA%A4"><span class="toc-number">2.</span> <span class="toc-text">复现步骤</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%8D%E7%8E%B0%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B%EF%BC%88vulhub%EF%BC%89"><span class="toc-number">2.0.1.</span> <span class="toc-text">复现完整流程（vulhub）</span></a></li></ol></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Log4j2/" title="Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介">Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介</a><time datetime="2026-12-12T13:29:57.807Z" title="发表于 2026-12-12 21:29:57">2026-12-12</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Metasploit/" title="渗透测试工具Metasploit使用及基础免杀Payload生成">渗透测试工具Metasploit使用及基础免杀Payload生成</a><time datetime="2026-12-11T08:50:57.123Z" title="发表于 2026-12-11 16:50:57">2026-12-11</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Teaaa</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.1.260810</a></span></div><div class="footer_custom_text">navy~</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.1.260810"></script><script src="/js/main.js?v=5.7.1.260810"></script><div class="js-pjax"></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-fluttering-ribbon.min.js"></script><script id="canvas_nest" defer="defer" color="220,100,40" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.1.260810"></script></div></div></body></html>

