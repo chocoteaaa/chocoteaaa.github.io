@@ -1,0 +1,883 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>那些我一直没搞清楚的网络通信相关细节 | choco</title><meta name="author" content="Teaaa"><meta name="copyright" content="Teaaa"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="我之前学网络的时候一直搞不清端口的产生、本地端口与服务器端口的区别与联系与通信、以及端口上的协议、TCP&#x2F;UDP 传输层与例如 HTTP 应用层协议的联系，以及不同端口的服务之间的联系与通信，这篇文章算是做个了结了，现在对通信、流量、协议、端口、网络、内网更清晰了。  为什么我会产生这样的混淆？可能是：  TCP&#x2F;IP 分层、端口、HTTP、DNS、SSH、路由、封装解封装：属">
+<meta property="og:type" content="article">
+<meta property="og:title" content="那些我一直没搞清楚的网络通信相关细节">
+<meta property="og:url" content="http://example.com/Connect/index.html">
+<meta property="og:site_name" content="choco">
+<meta property="og:description" content="我之前学网络的时候一直搞不清端口的产生、本地端口与服务器端口的区别与联系与通信、以及端口上的协议、TCP&#x2F;UDP 传输层与例如 HTTP 应用层协议的联系，以及不同端口的服务之间的联系与通信，这篇文章算是做个了结了，现在对通信、流量、协议、端口、网络、内网更清晰了。  为什么我会产生这样的混淆？可能是：  TCP&#x2F;IP 分层、端口、HTTP、DNS、SSH、路由、封装解封装：属">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="http://example.com/img/head.jpg">
+<meta property="article:published_time" content="2026-12-27T06:30:32.573Z">
+<meta property="article:modified_time" content="2026-12-27T15:42:01.649Z">
+<meta property="article:author" content="Teaaa">
+<meta property="article:tag" content="端口">
+<meta property="article:tag" content="协议">
+<meta property="article:tag" content="计网">
+<meta property="article:tag" content="中间件">
+<meta property="article:tag" content="网工">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://example.com/img/head.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "那些我一直没搞清楚的网络通信相关细节",
+  "url": "http://example.com/Connect/",
+  "image": "http://example.com/img/head.jpg",
+  "datePublished": "2026-12-27T06:30:32.573Z",
+  "dateModified": "2026-12-27T15:42:01.649Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Teaaa",
+      "url": "http://www.baidu.com"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/nailong.jpg"><link rel="canonical" href="http://example.com/Connect/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.7.1.260810"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        try {
+          const data = { value }
+
+          if (ttl != null) {
+            data.expiry = Date.now() + ttl * 86400000
+          }
+
+          localStorage.setItem(key, JSON.stringify(data))
+        } catch (e) {
+          console.error(e)
+        }
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return
+
+        try {
+          const data = JSON.parse(itemStr)
+
+          if (data.expiry && Date.now() > data.expiry) {
+            localStorage.removeItem(key)
+            return
+          }
+
+          return data.value
+        } catch {
+          localStorage.removeItem(key)
+        }
+      }
+    }
+
+    const scriptCache = new Map()
+    const cssCache = new Map()
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => {
+        if (scriptCache.has(url)) {
+          return scriptCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const script = document.createElement('script')
+
+          script.src = url
+          script.async = true
+
+          for (const key in attr) {
+            script.setAttribute(key, attr[key])
+          }
+
+          script.onload = resolve
+          script.onerror = reject
+
+          document.head.appendChild(script)
+        })
+
+        scriptCache.set(url, promise)
+
+        return promise
+      },
+      getCSS: (url, id) => {
+        if (cssCache.has(url)) {
+          return cssCache.get(url)
+        }
+
+        const promise = new Promise((resolve, reject) => {
+          const link = document.createElement('link')
+
+          link.rel = 'stylesheet'
+          link.href = url
+
+          if (id) {
+            link.id = id
+          }
+
+          link.onload = resolve
+          link.onerror = reject
+
+          document.head.appendChild(link)
+        })
+
+        cssCache.set(url, promise)
+
+        return promise
+      },
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const metaThemeColor = document.querySelector('meta[name="theme-color"]')
+      const activateDarkMode = () => {
+        document.documentElement.dataset.theme = 'dark'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.dataset.theme = 'light'
+        if (metaThemeColor !== null) {
+          metaThemeColor.setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":-1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '那些我一直没搞清楚的网络通信相关细节',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><style>
+  /* 明亮模式 */
+  #body-wrap #recent-posts > .recent-post-item,
+  #body-wrap .recent-post-item,
+  #body-wrap #aside-content .card-widget,
+  #body-wrap .layout > div:first-child:not(.recent-posts),
+  #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  #body-wrap #pagination .page-number:not(.current),
+  #body-wrap #pagination .extend {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 8px 16px -4px rgba(138, 138, 138, 0.15);
+      transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease;
+  }
+  #body-wrap #pagination .page-number:not(.current):hover,
+  #body-wrap #pagination .extend:hover {
+      background: #ff7142d2;
+      border-color: #ff7142d2;
+      color: #fff;
+  }
+  /* 夜间模式 */
+  html[data-theme="dark"] #body-wrap #recent-posts > .recent-post-item,
+  html[data-theme="dark"] #body-wrap .recent-post-item,
+  html[data-theme="dark"] #body-wrap #aside-content .card-widget,
+  html[data-theme="dark"] #body-wrap .layout > div:first-child:not(.recent-posts),
+  html[data-theme="dark"] #body-wrap #nav .menus_items .menus_item .menus_item_child,
+  html[data-theme="dark"] #body-wrap #pagination .page-number:not(.current),
+  html[data-theme="dark"] #body-wrap #pagination .extend {
+      background: rgba(30, 30, 30, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+  /*亮色模式强制文字颜色*/
+  .recent-post-item .article-title{
+    color:#111 !important;
+  }
+  .recent-post-item .article-meta-wrap,
+  .recent-post-item .content{
+      color:#222 !important;
+  }
+  /*夜间模式文字颜色*/
+  html[data-theme="dark"] .recent-post-item .article-title{
+    color:#f1f1f1 !important;
+  }
+  html[data-theme="dark"] .recent-post-item .article-meta-wrap,
+  html[data-theme="dark"] .recent-post-item .content{
+    color:#dddddd !important;
+  }
+
+  code:not(pre > code) {
+    color: #c94848 !important;  /* 深紫：#7c3aed */
+  }
+
+  
+</style>
+<meta name="generator" content="Hexo 7.3.0"></head><body><div class="bg-animation" id="web_bg" style="background-image: url(/img/dahai.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">60</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">62</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/yuan.png" alt="Logo"><span class="site-name">choco</span></a><a class="nav-page-title" href="/"><span class="site-name">那些我一直没搞清楚的网络通信相关细节</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fa fa-folder-open"></i><span> 归档</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fa fa-link"></i><span> 友链</span></a></div><div class="menus_item"><a class="site-page" target="_blank" rel="noopener" href="http://www.baidu.com"><i class="fa-fw fa fa-circle"></i><span> 虫洞</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">那些我一直没搞清楚的网络通信相关细节</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-27T06:30:32.573Z" title="发表于 2026-12-27 14:30:32">2026-12-27</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-27T15:42:01.649Z" title="更新于 2026-12-27 23:42:01">2026-12-27</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">7749</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>30 分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>我之前学网络的时候一直搞不清端口的产生、本地端口与服务器端口的区别与联系与通信、以及端口上的协议、TCP&#x2F;UDP 传输层与例如 HTTP 应用层协议的联系，以及不同端口的服务之间的联系与通信，这篇文章算是做个了结了，现在对通信、流量、协议、端口、网络、内网更清晰了。</p>
+<blockquote>
+<p>为什么我会产生这样的混淆？可能是：</p>
+<ul>
+<li>TCP&#x2F;IP 分层、端口、HTTP、DNS、SSH、路由、封装解封装：属于计算机网络板块</li>
+<li>进程间通信（管道、信号、共享内存、Unix 域套接字、socket），IPC、socket、系统调用、内核怎么管理端口：一般 Linux 程序设计、操作系统（OS）板块</li>
+<li>服务、Web、数据库交互：有的放在计算机网络，也有的在 Web 开发 &#x2F; 分布式基础</li>
+</ul>
+<p>而且学习大部分都是只针对某一块进行的，我的疑问是两者之间交叉的产物。</p>
+</blockquote>
+<h2 id="TCP-IP-四层模型："><a href="#TCP-IP-四层模型：" class="headerlink" title="TCP&#x2F;IP 四层模型："></a>TCP&#x2F;IP 四层模型：</h2><table>
+<thead>
+<tr>
+<th align="left">层级</th>
+<th align="left">核心职责</th>
+<th align="left">典型协议 &#x2F; 技术</th>
+<th align="left">数据单元</th>
+<th align="left">关键寻址&#x2F;标识</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>应用层</strong></td>
+<td align="left">面向具体应用，定义数据格式与交互规则</td>
+<td align="left">HTTP&#x2F;HTTPS、DNS、FTP、SSH、WebSocket、MQTT、SMTP、DHCP（应用层协议，常借 UDP）</td>
+<td align="left">报文 &#x2F; 消息</td>
+<td align="left">域名、URL、应用标识</td>
+</tr>
+<tr>
+<td align="left"><strong>传输层</strong></td>
+<td align="left">进程到进程通信，复用&#x2F;分用、可靠性或低开销传输</td>
+<td align="left">TCP、UDP（QUIC 也在此层，常跑在 UDP 上）</td>
+<td align="left">段（TCP）&#x2F; 数据报（UDP）</td>
+<td align="left">端口号</td>
+</tr>
+<tr>
+<td align="left"><strong>网络层 &#x2F; 互联网层</strong></td>
+<td align="left">主机到主机寻址、路由、分片、TTL、差错反馈</td>
+<td align="left">IPv4、IPv6、ICMP、ARP（常归网络层或链路层，视教材）</td>
+<td align="left">数据包 &#x2F; 数据报</td>
+<td align="left">IP 地址</td>
+</tr>
+<tr>
+<td align="left"><strong>网络接口层 &#x2F; 链路层</strong></td>
+<td align="left">同一链路上帧的封装、MAC 寻址、介质访问</td>
+<td align="left">Ethernet、Wi-Fi、PPP、ARP（链路相关）</td>
+<td align="left">帧</td>
+<td align="left">MAC 地址</td>
+</tr>
+</tbody></table>
+<h1 id="通信方式"><a href="#通信方式" class="headerlink" title="通信方式"></a>通信方式</h1><h2 id="本机进程的通信方式"><a href="#本机进程的通信方式" class="headerlink" title="本机进程的通信方式"></a>本机进程的通信方式</h2><p>这一块不是重点，了解一下即可。</p>
+<ul>
+<li>管道（pipe&#x2F;FIFO）：字节流，单向或命名管道双向，内核缓冲。</li>
+<li>信号（signal）：异步通知，不是传数据，是“打断并告知事件”。</li>
+<li>共享内存：最快，多个进程映射同一块物理内存，但需自己配合同步（信号量等）。</li>
+<li>Unix 域套接字：本机进程通信，接口和网络 socket 很像，但走内核内存，不经过 TCP&#x2F;IP 协议栈，速度快、可传文件描述符。</li>
+</ul>
+<blockquote>
+<p>补充：还有消息队列、信号量、内存映射文件等，不过上列已覆盖主流。</p>
+</blockquote>
+<h2 id="跨主机通信"><a href="#跨主机通信" class="headerlink" title="跨主机通信"></a>跨主机通信</h2><p>主要是这个，跨主机通信的核心可以总结成一条链：</p>
+<ul>
+<li>应用进程通过套接字（Socket）把数据交给操作系统 → 操作系统依次封装传输层、网络层、链路层头部 → 经由本机网卡发出 → 局域网&#x2F;路由器逐跳转发 → 到达目标主机后逐层拆封 → 最终由目标端口对应的进程接收。</li>
+</ul>
+<blockquote>
+<p>自上而下封装：</p>
+<ul>
+<li>应用层产生数据（如 HTTP 请求）。</li>
+<li>操作系统：<ul>
+<li>传输层加 TCP 或 UDP 首部，写源端口、目的端口、序列号等。</li>
+<li>网络层加 IP 首部，写源 IP、目的 IP、TTL、协议号。</li>
+<li>链路层加以太网帧头，写源 MAC、目的 MAC（下一跳的 MAC），加 FCS。</li>
+</ul>
+</li>
+<li>物理层把帧变成信号发出去。</li>
+</ul>
+</blockquote>
+<p>这里我们只聚焦于应用层和传输层。下面是我真正想总结的内容：</p>
+<h1 id="端口须知"><a href="#端口须知" class="headerlink" title="端口须知"></a>端口须知</h1><h2 id="端口哪来"><a href="#端口哪来" class="headerlink" title="端口哪来"></a>端口哪来</h2><p>我们上面说的跨主机通信，它看起来是“机器到机器”，实质是<strong>源主机上的某个进程</strong>和<strong>目标主机上的某个进程</strong>在交换数据。这里以一个可被访问的服务器主机为例：</p>
+<p>绝大多数跨主机进程通信都是承载在 <strong>TCP 或 UDP</strong> 上，当主机的进程需要通信时，进程服务通过操作系统提供的套接字接口（Socket API），完成 TCP 握手、IP 封装、ARP 解析、路由选择等底层工作，最后生成一个相应的端口，进程只面对 “一个可读写的连接端点”。</p>
+<p>端口就是这样来的，只要涉及网络的，就必须要有一个端口去跑。</p>
+<blockquote>
+<p>端口这个概念本身属于传输层（TCP&#x2F;UDP），<strong>只有走网络套接字（socket）的时候才会涉及端口。不走网络、不创建网络 socket 的程序，根本不会用到端口。</strong></p>
+</blockquote>
+<h2 id="服务器端口面向-“被”-访问（！）"><a href="#服务器端口面向-“被”-访问（！）" class="headerlink" title="服务器端口面向 “被” 访问（！）"></a>服务器端口面向 “被” 访问（！）</h2><p>无论是我们上面的分析，还是看到下面的端口对应的一大堆服务，可能就会下意识的认为端口上的这些服务是自己这里的机器跑起来要出去与别人通信的，我之前就是。</p>
+<p>实际上是相反的，服务器上开的端口跑的进程<strong>面向的是被用的角度</strong>，比如一个网站服务器上开了 80 端口，我们需要去访问它，它被我们访问。</p>
+<h3 id="例子"><a href="#例子" class="headerlink" title="例子"></a>例子</h3><p>又比如浏览器要连目标服务器 443，没有缓存域名对应 IP 时，本机操作系统会分配一个随机高位端口，向 DNS 服务监听的 53 端口发送查询；DNS 服务器返回 IP 之后，本机再分配（复用）临时端口去和服务器 443 建立 TCP+TLS。</p>
+<p>这个过程中跟你本机有没有 DNS 服务什么的没有关系。</p>
+<blockquote>
+<p>但要注意，举个例子：主动 SSH 连接服务器，<strong>本地要有 SSH 客户端</strong>（用来协商版本、发起认证），不需要本地运行 SSH 服务；远端服务器必须运行 SSH 服务（sshd）监听 22。</p>
+</blockquote>
+<h2 id="端口属于传输层"><a href="#端口属于传输层" class="headerlink" title="端口属于传输层"></a>端口属于传输层</h2><p>看到下面的常见端口对应服务，有可能也会下意识的认为：具体占用端口的就是这些服务本身（比如 MySQL 3306、HTTPS 443），我之前也是。</p>
+<p>实际上，“占用端口” 这个行为，是操作系统套接字 + 传输层提供的能力。因为 MySQL、HTTPS 本身是<strong>应用层协议</strong>，它们要跑在<strong>传输层 TCP&#x2F;UDP</strong> 之上，进而让进程绑定、监听一个端口。</p>
+<p>所以，并不是这些服务本身占有了端口，而是<strong>应用服务</strong>只约定使用某个端口，真正绑定端口、接收报文依靠下层 TCP&#x2F;UDP。</p>
+<p>以 MySQL 为例，这个协议的服务端实现了：</p>
+<ul>
+<li><strong>绑定 TCP 的</strong> 3306（默认）监听端口；</li>
+<li>收到连接后，按 MySQL 协议握手、校验账号密码；</li>
+<li>解析协议里的 SQL 请求，执行，再按协议格式返回结果。</li>
+</ul>
+<h3 id="总结："><a href="#总结：" class="headerlink" title="总结："></a>总结：</h3><ul>
+<li>传输层（TCP、UDP）：拥有端口这个机制。端口编号、四元组分发、bind 占用端口这件事，是传输层 + 操作系统 socket 提供的。端口本身属于传输层。</li>
+<li>应用层协议：被分配 &#x2F; 约定默认端口（HTTPS→443，MySQL→3306，DNS→53）。应用层本身没有端口机制，只是标准给它分配了一个默认端口号，应用程序去绑定这个传输层端口。</li>
+</ul>
+<blockquote>
+<ul>
+<li><strong>整体梳理：</strong></li>
+<li>本机内部进程通信方案：管道、信号、共享内存、<strong>Unix 域套接字</strong>。这类不走 TCP&#x2F;UDP、没有端口，只在本机。</li>
+<li>和外部（跨主机）通信：依靠操作系统提供的套接字 API，底层承载在传输层 <strong>TCP &#x2F; UDP</strong>，端口机制属于这一层。</li>
+<li>应用层的服务程序（Nginx、mysqld、sshd 等）调用 socket API，在 TCP&#x2F;UDP 上绑定、监听端口，等待连接 &#x2F; 报文。</li>
+<li>连接建立之后，两端程序按照自己对应的应用协议（HTTP、MySQL、SSH、DNS）的规则来交换数据。</li>
+</ul>
+</blockquote>
+<h2 id="端口编号范围"><a href="#端口编号范围" class="headerlink" title="端口编号范围"></a>端口编号范围</h2><p>一台主机上可以有很多端口。编号范围一共 16 位，范围 <code>0～65535</code>，分成三类：</p>
+<ul>
+<li><strong>知名端口（0–1023）</strong>：公认固定分配，需要管理员权限才能绑定。比如 80（HTTP）、443（HTTPS）、22（SSH）、53（DNS）、3306（MySQL）。</li>
+<li><strong>注册端口（1024–49151）</strong>：厂商、应用注册使用，程序可以监听在这里。例如 8080 常用来做 Web 开发。</li>
+<li><strong>动态 &#x2F; 临时端口（49152–65535）</strong>：客户端发起连接时，操作系统自动随机分配的源端口，用完一般自动释放，不用于监听服务。</li>
+</ul>
+<h2 id="常见端口对应服务"><a href="#常见端口对应服务" class="headerlink" title="常见端口对应服务"></a>常见端口对应服务</h2><table>
+<thead>
+<tr>
+<th>端口</th>
+<th>协议</th>
+<th>服务</th>
+<th>简要说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>20</td>
+<td>TCP</td>
+<td>FTP-DATA</td>
+<td>FTP 主动模式数据通道<a target="_blank" rel="noopener" href="https://www.cisco.com/c/en/us/td/docs/routers/access/800/819/software/configuration/Guide/819_SCG/d_tcpports.pdf?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiJiZTk5Y2ZhMDBiOTU3OWQyLWRlNjlmZGM0NjI0OTFkOGEifQ==">Cisco</a></td>
+</tr>
+<tr>
+<td>21</td>
+<td>TCP</td>
+<td>FTP</td>
+<td>FTP 控制、命令通道，文件上传下载<a target="_blank" rel="noopener" href="https://cloud.tencent.com/document/product/1207/89059?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI3Y2FhZDE5N2FkNTkzZjNjLTYzMGIwNjY3Njg5YTkyOTUifQ==">腾讯云</a></td>
+</tr>
+<tr>
+<td>22</td>
+<td>TCP</td>
+<td>SSH</td>
+<td>加密远程登录、SFTP、SCP<a target="_blank" rel="noopener" href="https://cloud.tencent.com/document/product/1207/89059?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiI3Y2FhZDE5N2FkNTkzZjNjLTYzMGIwNjY3Njg5YTkyOTUifQ==">腾讯云</a></td>
+</tr>
+<tr>
+<td>23</td>
+<td>TCP</td>
+<td>Telnet</td>
+<td>明文远程登录（不安全）<a target="_blank" rel="noopener" href="https://www.alibabacloud.com/help/en/ecs/user-guide/common-ports?f_link_type=f_linkinlinenote&flow_extra=eyJpbmxpbmVfZGlzcGxheV9wb3NpdGlvbiI6MCwiZG9jX3Bvc2l0aW9uIjowLCJkb2NfaWQiOiJiZGIwMjczNGI1NjAyZjlkLTUxMTQzYTY5MGEwZjcyNDgifQ==">Alibaba Cl…</a></td>
+</tr>
+<tr>
+<td>25</td>
+<td>TCP</td>
+<td>SMTP</td>
+<td>邮件发送 &#x2F; 中继；现代常用 465、587</td>
+</tr>
+<tr>
+<td>53</td>
+<td>TCP&#x2F;UDP</td>
+<td>DNS</td>
+<td>域名解析，UDP 常规查询，TCP 区域传输 &#x2F; 大包</td>
+</tr>
+<tr>
+<td>67</td>
+<td>UDP</td>
+<td>DHCP Server</td>
+<td>DHCP 服务端分配地址</td>
+</tr>
+<tr>
+<td>68</td>
+<td>UDP</td>
+<td>DHCP Client</td>
+<td>DHCP 客户端</td>
+</tr>
+<tr>
+<td>69</td>
+<td>UDP</td>
+<td>TFTP</td>
+<td>简单文件传输，无认证</td>
+</tr>
+<tr>
+<td>80</td>
+<td>TCP</td>
+<td>HTTP</td>
+<td>明文网页服务</td>
+</tr>
+<tr>
+<td>110</td>
+<td>TCP</td>
+<td>POP3</td>
+<td>邮件接收</td>
+</tr>
+<tr>
+<td>123</td>
+<td>UDP</td>
+<td>NTP</td>
+<td>网络时间同步</td>
+</tr>
+<tr>
+<td>137&#x2F;138</td>
+<td>UDP</td>
+<td>NetBIOS</td>
+<td>Windows 网上邻居名称、数据</td>
+</tr>
+<tr>
+<td>139</td>
+<td>TCP</td>
+<td>NetBIOS&#x2F;SMB</td>
+<td>旧版 Windows 文件共享</td>
+</tr>
+<tr>
+<td>143</td>
+<td>TCP</td>
+<td>IMAP</td>
+<td>邮件同步、在线管理</td>
+</tr>
+<tr>
+<td>161</td>
+<td>UDP</td>
+<td>SNMP</td>
+<td>网络设备监控</td>
+</tr>
+<tr>
+<td>389</td>
+<td>TCP&#x2F;UDP</td>
+<td>LDAP</td>
+<td>轻量目录认证</td>
+</tr>
+<tr>
+<td>443</td>
+<td>TCP</td>
+<td>HTTPS</td>
+<td>TLS 加密网页</td>
+</tr>
+<tr>
+<td>445</td>
+<td>TCP</td>
+<td>SMB</td>
+<td>Windows 文件 &#x2F; 打印共享（现代）</td>
+</tr>
+<tr>
+<td>465</td>
+<td>TCP</td>
+<td>SMTPS</td>
+<td>SMTP over TLS，加密发信</td>
+</tr>
+<tr>
+<td>587</td>
+<td>TCP</td>
+<td>SMTP Submission</td>
+<td>客户端提交邮件</td>
+</tr>
+<tr>
+<td>3306</td>
+<td>TCP</td>
+<td>MySQL</td>
+<td>MySQL 数据库默认</td>
+</tr>
+<tr>
+<td>5432</td>
+<td>TCP</td>
+<td>PostgreSQL</td>
+<td>PostgreSQL 默认</td>
+</tr>
+<tr>
+<td>6379</td>
+<td>TCP</td>
+<td>Redis</td>
+<td>Redis 缓存</td>
+</tr>
+<tr>
+<td>8080</td>
+<td>TCP</td>
+<td>HTTP 代理 &#x2F; Tomcat</td>
+<td>常用 Web 备选端口</td>
+</tr>
+<tr>
+<td>8443</td>
+<td>TCP</td>
+<td>HTTPS 备选</td>
+<td>常作为加密 Web 备用</td>
+</tr>
+<tr>
+<td>11211</td>
+<td>TCP&#x2F;UDP</td>
+<td>Memcached</td>
+<td>内存缓存</td>
+</tr>
+<tr>
+<td>5672</td>
+<td>TCP</td>
+<td>AMQP</td>
+<td>RabbitMQ 等消息队列</td>
+</tr>
+</tbody></table>
+<h1 id="通信之端口"><a href="#通信之端口" class="headerlink" title="通信之端口"></a>通信之端口</h1><blockquote>
+<p>在<a target="_blank" rel="noopener" href="https://chocoteaaa.github.io/net/">盘点那些我一直没搞清楚的计网、内网、网工相关的东西 | choco</a>中我们也介绍过通信，下面详细理解：</p>
+</blockquote>
+<p>前面聚焦于分析<strong>服务端</strong>的端口，但是我们说通信实质是源主机上的某个进程和目标主机上的某个进程在交换数据，并且通信是承载在 TCP 或 UDP 上的，则通信的时候我们本地也会产生端口，TCP&#x2F;UDP 也能证明：</p>
+<h2 id="四元组（标识一条通信流）"><a href="#四元组（标识一条通信流）" class="headerlink" title="四元组（标识一条通信流）"></a>四元组（标识一条通信流）</h2><p>一条 TCP&#x2F;UDP 连接由这四项唯一确定： <code>源IP : 源端口，目的IP : 目的端口</code></p>
+<ul>
+<li>两端端口数字不需要相等；</li>
+<li>同一个主机，可以同时用多个源端口连同一个服务器的 443，区分多个标签页 &#x2F; 请求。</li>
+</ul>
+<h2 id="客户端高位端口进行通信："><a href="#客户端高位端口进行通信：" class="headerlink" title="客户端高位端口进行通信："></a>客户端高位端口进行通信：</h2><p>客户端发起请求时，本机内核分配随机源端口，和服务器固定的目的端口（通常 80&#x2F;443）组成四元组建立连接，双向收发数据。</p>
+<ul>
+<li><strong>源端口</strong>：操作系统随机分配一个临时高位端口（一般大于 1024），是你这边的 “出口门牌号”。</li>
+<li><strong>目的端口</strong>：服务器上程序监听的端口，比如 80、443</li>
+</ul>
+<p>大概说为端口对端口通信就行了，但实际上更准确地说：端口对端口是传输层定位 “进程到进程” 的关键，但跨主机通信还同时依赖 <strong>IP 对 IP（主机到主机）</strong>和 <strong>MAC 对 MAC（链路到链路）</strong>。端口只是其中一层。</p>
+<blockquote>
+<p>这里嫑误解为自己也需要有对方的服务，我们这里只是用端口访问对方服务。</p>
+</blockquote>
+<h1 id="完整流程"><a href="#完整流程" class="headerlink" title="完整流程"></a>完整流程</h1><h2 id="服务器侧：HTTPS-服务监听建立流程（以-Nginx-举例）"><a href="#服务器侧：HTTPS-服务监听建立流程（以-Nginx-举例）" class="headerlink" title="服务器侧：HTTPS 服务监听建立流程（以 Nginx 举例）"></a>服务器侧：HTTPS 服务监听建立流程（以 Nginx 举例）</h2><p>Nginx 创建 TCP 套接字，绑定 TCP 的 443 端口并开启监听，告诉操作系统将目的端口为 443 的 TCP 报文交付给自己。它持续等待新的客户端接入，在完成 TCP 三次握手之后，和客户端进行 TLS 握手，校验证书、协商加密参数，建立加密通道。</p>
+<p>之后 Nginx 读取传输过来的 HTTP 请求报文，根据请求的路径和配置进行处理：静态文件直接读取返回，动态请求转发给后端程序；再构造对应的 HTTP 响应，经过 TLS 加密，通过已经建立好的 TCP 连接发回客户端。</p>
+<h3 id="具体细节："><a href="#具体细节：" class="headerlink" title="具体细节："></a>具体细节：</h3><p>1、创建 socket ：Nginx 调用系统 <code>socket()</code>，指定 <code>AF_INET</code>（IPv4）、<code>SOCK_STREAM</code>（TCP），拿到一个套接字文件描述符。这个 socket 就是后续网络通信的句柄。</p>
+<p>2、setsockopt（可选）：一般会设置 <code>SO_REUSEADDR</code>，方便重启时快速复用端口，避免 <code>address already in use</code>。</p>
+<p>3、bind () 绑定调用 bind()，把这个 socket 绑定到 <code>0.0.0.0:443</code>（也可以指定单独网卡 IP）。含义：告诉内核，发往本机 443、TCP 的报文交给这个进程。</p>
+<ul>
+<li>443 是目的端口，属于 TCP 头部字段；</li>
+<li>绑定成功，大家口语就说 “443 被 Nginx 占用”。</li>
+</ul>
+<p>4、listen () 开启监听 <code>listen(sock, backlog)</code>：把这个主动套接字转为监听套接字，内核维护连接队列，保存还没完成握手、以及握手完成等待程序 <code>accept</code> 的 TCP 连接。</p>
+<p>5、accept () 取出连接 Nginx 循环调用 <code>accept()</code>。当浏览器的 TCP 握手完成，内核从队列取出一条已经建立好的连接，返回一个新的通信 socket（监听 socket 继续留在那里等新客户端）。</p>
+<p>6、<strong>TLS 握手 + HTTPS 处理</strong> 拿到连接 socket 之后，Nginx 在这条 TCP 流上做 TLS 握手：交换证书、协商加密套件、生成会话密钥。TLS 完成后，通道加密就绪，Nginx 就可以读取、解析上层的 HTTP 请求，执行业务，再按 HTTP 协议构造响应，加密后发回。</p>
+<blockquote>
+<p>注意：监听 socket 只负责 “等别人来握手”；真正收发 HTTP 数据用 accept 返回的新 socket。</p>
+</blockquote>
+<h2 id="浏览器侧：发起访问、分配源端口、通信流程"><a href="#浏览器侧：发起访问、分配源端口、通信流程" class="headerlink" title="浏览器侧：发起访问、分配源端口、通信流程"></a>浏览器侧：发起访问、分配源端口、通信流程</h2><p>浏览器先做 DNS 解析，获取目标网站对应的服务器 IP，随后创建 TCP 客户端套接字，主动发起连接请求；操作系统自动挑选一个空闲的高位临时端口作为本机源端口，和服务器 443 端口完成 TCP 握手。</p>
+<p>TCP 通道就绪后，客户端参与 TLS 握手完成加密协商，组装 HTTP 请求发送出去，接收加密后的响应数据、解密，再解析 HTTP 响应，渲染网页资源。浏览器这边只主动发起连接，不监听端口，连接结束之后临时端口交由系统回收。</p>
+<h3 id="具体细节：-1"><a href="#具体细节：-1" class="headerlink" title="具体细节："></a>具体细节：</h3><p>浏览器本身不是 “TCP 服务”，它是 <strong>TCP 客户端</strong>，不会 listen。</p>
+<p>1、<strong>DNS 解析</strong>：浏览器先查缓存、hosts；没有命中，系统使用 DNS 客户端，发 UDP（或 TCP）查询拿到目标服务器 IP。</p>
+<p>2、<strong>创建客户端 socket</strong>：浏览器调用 <code>socket()</code>，同样是 <code>SOCK_STREAM</code> TCP 类型。客户端一般<strong>不手动 bind 固定源端口</strong>。</p>
+<p>3、connect () 发起 TCP 连接调用 <code>connect(服务器IP, 443)</code>：</p>
+<ul>
+<li>内核自动选择一个空闲的高位临时端口（范围一般 49152～65535）作为<strong>源端口</strong>；</li>
+<li>发出 SYN，开始三次握手；</li>
+<li>握手成功之后，这个 socket 就绑定好了四元组：<code>本机IP:随机高位端口 &lt;-&gt; 服务IP:443</code>。</li>
+</ul>
+<p>4、<strong>TLS 握手</strong>：在已经建好的 TCP 流上，客户端和服务端完成 TLS 握手，建立加密通道。</p>
+<p>5、<strong>发送 HTTP 请求</strong>：浏览器组装 HTTP 请求报文（请求行、请求头、请求体），通过这个 socket 发给服务端； 内核把数据交给 TCP，加上 TCP 头（带上本机源端口、目标 443），再封装 IP、链路层头部，一路路由转发。</p>
+<p>6、<strong>接收 HTTP 响应</strong>：服务返回加密后的 HTTP 响应，包里面源端口是 443，目的端口就是浏览器这个随机高位端口；内核根据目的端口交给浏览器的这个 socket；浏览器解密 TLS，拿到 HTTP 响应，解析 HTML、渲染页面。</p>
+<p>7、<strong>后续与关闭</strong>：HTTP&#x2F;1.1 长连接可以复用这条 TCP 连接加载页面其他资源；使用完毕后，一方发起 FIN，走 TCP 四次挥手断开连接，客户端临时端口后续由内核回收。</p>
+<h2 id="对照小结"><a href="#对照小结" class="headerlink" title="对照小结"></a>对照小结</h2><ul>
+<li>服务端：<code>socket → bind(443) → listen → accept</code>，持续监听，被动等待连接；TCP 之上跑 TLS + HTTP。</li>
+<li>浏览器（客户端）：<code>socket → connect</code>，内核自动分配随机源高位端口；主动发起握手，不监听端口；同样在 TCP 之上完成 TLS、HTTP 交互。</li>
+</ul>
+<h1 id="端口与其对应服务联系"><a href="#端口与其对应服务联系" class="headerlink" title="端口与其对应服务联系"></a>端口与其对应服务联系</h1><h2 id="联系"><a href="#联系" class="headerlink" title="联系"></a>联系</h2><p>我们可以发现常见端口中不仅对应了很多 web 应用服务程序还有很多中间件，他们有什么联系？</p>
+<p>共同点：不管是 Web 服务程序（Nginx、Tomcat），还是各类中间件（Redis、Kafka 等），大多都是<strong>服务进程</strong>。进程启动后绑定、监听一个端口，底层依托 TCP&#x2F;UDP，对外按自身的应用协议接收请求、返回数据。端口就是别的程序找到它的入口。</p>
+<p>分工上的配合（开发典型的链路） 浏览器 → Nginx（Web 服务程序，80&#x2F;443）→ 后端业务程序 → 中间件</p>
+<ul>
+<li>Nginx、Tomcat 这类 Web 服务程序，负责承接前端来的 HTTP 请求，是面向用户的接入入口；</li>
+<li>业务程序拿到请求之后，再作为客户端，去连接其他中间件：连 Redis（6379）读缓存、连消息队列发消息；</li>
+<li>MySQL 常和它们搭配，后端通过 3306 存取持久数据。</li>
+</ul>
+<p>区分关系</p>
+<ul>
+<li>Web 服务程序本身也可以属于中间件（Nginx、Tomcat），是中间件里面 “Web 接入” 这一类；</li>
+<li>Redis、消息队列属于另一类中间件，<strong>不处理 HTTP</strong>，有自己独立协议，只给后端服务调用，浏览器不会直接访问它们；</li>
+<li>端口只是约定的访问入口，不是绑定死的，都可以修改配置换端口。</li>
+</ul>
+<p>总结：端口是统一的寻址入口；Web 服务程序是面向浏览器的 HTTP 接入服务（一部分属于中间件）；其他中间件是给后端业务提供缓存、消息、代理等底层能力的服务；在项目链路里，Web 服务接收用户请求，后端再通过端口调用其他中间件来完成完整业务。</p>
+<blockquote>
+<h3 id="中间件包含web服务吗？"><a href="#中间件包含web服务吗？" class="headerlink" title="中间件包含web服务吗？"></a>中间件包含web服务吗？</h3><p>广义上（一般情况下）：Web 服务（Nginx、Apache）可以算作中间件；严格定义里，中间件和 Web 服务器是分开归类的，看语境。这一点我们要注意。</p>
+<h3 id="中间件包含数据库管理系统（DBMS）吗？"><a href="#中间件包含数据库管理系统（DBMS）吗？" class="headerlink" title="中间件包含数据库管理系统（DBMS）吗？"></a>中间件包含数据库管理系统（DBMS）吗？</h3><p>广义上会把 MySQL、PostgreSQL 这类服务算作中间件，但通常不叫中间件，就叫<strong>数据库管理系统（DBMS）</strong></p>
+</blockquote>
+<h2 id="Web-服务程序"><a href="#Web-服务程序" class="headerlink" title="Web 服务程序"></a>Web 服务程序</h2><p>定义：能够监听 TCP 端口，接收、解析 HTTP&#x2F;HTTPS 请求报文，按照 HTTP 协议规则生成并返回响应报文的程序。它处在传输层之上，实现 HTTP 应用协议，对外提供网页、接口等 Web 能力。</p>
+<p>比如让面那个例子 Nginx 来监听：绑定 TCP 的 443 端口并开启监听</p>
+<h3 id="分类-详细说明、代表程序"><a href="#分类-详细说明、代表程序" class="headerlink" title="分类 + 详细说明、代表程序"></a>分类 + 详细说明、代表程序</h3><h4 id="1-独立-Web-服务器"><a href="#1-独立-Web-服务器" class="headerlink" title="1. 独立 Web 服务器"></a>1. 独立 Web 服务器</h4><p>定位：主打 HTTP 接入层，优先处理连接管理、TLS 加密、静态资源、流量分发，不负责运行业务代码（当然也支持简单脚本）。</p>
+<ul>
+<li><strong>Nginx</strong>：目前最常用。支持高并发连接、HTTPS、反向代理、负载均衡、访问控制、静态文件快速返回；常放在最前端接收用户请求，再转发给后端应用。</li>
+<li><strong>Apache（httpd）</strong>：老牌 Web 服务器，模块丰富，兼容性强，适合传统站点。</li>
+<li><strong>Caddy</strong>：自动管理 HTTPS 证书，配置简洁，开箱即用 TLS。</li>
+<li><strong>Lighttpd</strong>：轻量、低资源占用，多用于嵌入式、资源受限环境。</li>
+</ul>
+<h4 id="2-Web-容器（Servlet-容器，Java-为主）"><a href="#2-Web-容器（Servlet-容器，Java-为主）" class="headerlink" title="2. Web 容器（Servlet 容器，Java 为主）"></a>2. Web 容器（Servlet 容器，Java 为主）</h4><p>定位：既能接收处理 HTTP 请求，同时专门用来运行 Java Web 应用（Servlet、JSP），承接动态业务。</p>
+<ul>
+<li><strong>Tomcat</strong>：最普及。自带基础 HTTP 服务，同时是 Servlet 容器，可以直接部署 Java Web 项目；很多架构里 Nginx 放前面，请求转发给 Tomcat。</li>
+<li><strong>Jetty</strong>：轻量，嵌入式友好，很多框架内置它。</li>
+<li><strong>Undertow</strong>：高性能、低开销，SpringBoot 可选容器。</li>
+</ul>
+<h4 id="3-框架内置-开发用-Web-服务"><a href="#3-框架内置-开发用-Web-服务" class="headerlink" title="3. 框架内置 &#x2F; 开发用 Web 服务"></a>3. 框架内置 &#x2F; 开发用 Web 服务</h4><p>定位：和业务框架绑定，用来直接运行业务，快速对外提供 Web 接口和页面，很多是开发服务器，部分也支持生产部署。</p>
+<ul>
+<li>SpringBoot：可内嵌 Tomcat &#x2F; Jetty &#x2F; Undertow，不用额外单独部署 Web 服务器。</li>
+<li>Flask、FastAPI（Python）：自带简易 Web 服务，多用于开发调试；生产一般搭配 Nginx。</li>
+<li>Node.js（Express、Koa）：JS 生态，自己实现 HTTP 服务，前后端一体。</li>
+</ul>
+<h3 id="区分"><a href="#区分" class="headerlink" title="区分"></a>区分</h3><ol>
+<li>不是 Web 服务程序：MySQL、Redis、SSH 服务等，它们使用各自独立的应用协议，不识别 HTTP。</li>
+<li>组合模式：很多生产架构是 Nginx（前端 Web 服务）→ Tomcat &#x2F; SpringBoot（业务 Web 服务）。</li>
+<li>HTTPS：不是独立程序，只是在 HTTP 之上叠加 TLS，上面这些程序大多都支持。</li>
+<li>核心共性：都需要绑定端口监听，收到请求后解析 HTTP，构造 HTTP 响应返回给客户端。</li>
+</ol>
+<h3 id="Web-服务应用程序一般针对-HTTP-s-服务吗？"><a href="#Web-服务应用程序一般针对-HTTP-s-服务吗？" class="headerlink" title="Web 服务应用程序一般针对 HTTP&#x2F;s 服务吗？"></a>Web 服务应用程序一般针对 HTTP&#x2F;s 服务吗？</h3><ul>
+<li>Nginx、Apache、Tomcat、Caddy 这类，本质就是<strong>Web 服务程序</strong>，原生就是用来处理 HTTP &#x2F; HTTPS 的；收到 HTTP 请求，返回响应。</li>
+<li>但它们不一定只做 HTTP：Nginx 还能反向代理 TCP、UDP 流；Tomcat 也可以提供其他协议。</li>
+<li>后端业务程序（SpringBoot、Flask 等），通常会内置一个 HTTP 服务（内嵌容器），对外接收 HTTP 请求，这也是 Web 服务。</li>
+</ul>
+<h2 id="中间件"><a href="#中间件" class="headerlink" title="中间件"></a>中间件</h2><p>中间件是位于<strong>操作系统和上层业务应用之间</strong>的一类软件，屏蔽底层系统差异，提供通用、可复用的基础能力，用来简化应用开发、实现通信、调度、托管、数据中转，业务代码不用自己从零实现这些底层能力。 它本身不是操作系统，也不是最终业务程序（比如你的商城、博客业务代码）。</p>
+<blockquote>
+<p>注意：中间件是一个比较宽泛的概念，没有绝对唯一划分标准，不同场景归类会略有差别。</p>
+</blockquote>
+<h3 id="常见分类-例子"><a href="#常见分类-例子" class="headerlink" title="常见分类 + 例子"></a>常见分类 + 例子</h3><ul>
+<li><strong>Web 服务 &#x2F; Web 服务器类（接入中间件）</strong> 负责接收 HTTP&#x2F;HTTPS、连接管理、TLS、反向代理、负载均衡<ul>
+<li>Nginx</li>
+<li>Apache httpd</li>
+<li>Caddy</li>
+</ul>
+</li>
+<li><strong>Web 容器（应用容器，Java 生态为主）</strong> 托管 Java Web 应用，实现 Servlet 规范，处理 HTTP 并运行动态业务代码<ul>
+<li>Tomcat</li>
+<li>Jetty</li>
+<li>Undertow</li>
+</ul>
+</li>
+<li><strong>消息队列中间件</strong> 异步解耦、流量削峰，服务之间传递消息<ul>
+<li>RabbitMQ</li>
+<li>Kafka</li>
+<li>RocketMQ</li>
+<li>ActiveMQ</li>
+</ul>
+</li>
+<li><strong>缓存中间件</strong> 高速缓存，减少数据库压力<ul>
+<li>Redis</li>
+<li>Memcached</li>
+</ul>
+</li>
+<li><strong>数据库连接池 &#x2F; 访问中间件（数据库代理）</strong><ul>
+<li>MyCat（MySQL 分库分表代理）</li>
+<li>ShardingSphere</li>
+</ul>
+</li>
+<li><strong>远程调用、服务治理类中间件</strong> 微服务之间通信、注册发现<ul>
+<li>Dubbo</li>
+<li>Nacos</li>
+<li>Spring Cloud Gateway（网关，也属于 API 网关中间件）</li>
+</ul>
+</li>
+<li><strong>其他</strong><ul>
+<li>应用服务器：WebLogic、WebSphere（重型 Java EE 应用服务器）</li>
+<li>文件传输中间件、工作流中间件等</li>
+</ul>
+</li>
+</ul>
+<h3 id="容易混淆的边界"><a href="#容易混淆的边界" class="headerlink" title="容易混淆的边界"></a>容易混淆的边界</h3><ul>
+<li>MySQL、PostgreSQL 一般归类为<strong>数据库管理系统（DBMS）</strong>，通常不叫中间件（虽然广义上有人会把它算进去，考试一般分开）；</li>
+<li>SpringBoot 业务应用本身不算中间件，它里面内嵌的 Tomcat 才算；</li>
+<li>操作系统、浏览器不属于中间件。</li>
+</ul>
+<h1 id="PS：交换机与路由器"><a href="#PS：交换机与路由器" class="headerlink" title="PS：交换机与路由器"></a>PS：交换机与路由器</h1><p>交换机与路由器的核心区别在于<strong>工作层次和转发依据</strong>：交换机主要在数据链路层（二层）按 <strong>MAC 地址</strong>转发帧，负责<strong>局域网内部</strong>的端口间通信；路由器在网络层（三层）按 <strong>IP 地址</strong>转发数据包，负责<strong>不同网络之间</strong>的互联和路径选择。</p>
+<h2 id="交换机：局域网内的“帧转发器”"><a href="#交换机：局域网内的“帧转发器”" class="headerlink" title="交换机：局域网内的“帧转发器”"></a>交换机：局域网内的“帧转发器”</h2><p>交换机连接同一局域网内的多台设备。它收到一个以太网帧后，查看<strong>目的 MAC 地址</strong>，查自己的 <strong>MAC 地址表</strong>，只把帧从对应端口转发出去，而不是像集线器那样广播给所有端口。</p>
+<p>工作流程大致是：</p>
+<ol>
+<li><strong>学习</strong>：收到帧时，记录“源 MAC 在哪个端口”，写入 MAC 地址表。</li>
+<li><strong>查找</strong>：看目的 MAC 是否在表中。</li>
+<li><strong>转发或泛洪</strong>：查到就只发对应端口；查不到就泛洪到除来源端口外的所有端口。</li>
+<li><strong>过滤</strong>：如果目的端口就是来源端口，直接丢弃。</li>
+</ol>
+<p>交换机端口通常支持<strong>全双工</strong>，每个端口独立信道，不存在早期共享信道的冲突问题，因此现代交换式以太网不再需要 CSMA&#x2F;CD。</p>
+<p>交换机也有“三层交换机”，能按 IP 路由，但传统二层交换机的核心职责仍是<strong>同一网段内按 MAC 转发</strong>。</p>
+<h2 id="路由器：网络之间的“路径选择器”"><a href="#路由器：网络之间的“路径选择器”" class="headerlink" title="路由器：网络之间的“路径选择器”"></a>路由器：网络之间的“路径选择器”</h2><p>路由器连接<strong>不同的 IP 网络</strong>。它收到 IP 数据报后，查看<strong>目的 IP 地址</strong>，查<strong>路由表</strong>，决定下一跳，然后从对应接口转发出去。</p>
+<p>关键动作包括：</p>
+<ul>
+<li><strong>查路由表</strong>：按最长前缀匹配找路由。</li>
+<li><strong>TTL 减 1</strong>：减到 0 就丢弃并发 ICMP 超时。</li>
+<li><strong>重算首部校验和</strong>。</li>
+<li><strong>ARP 解析下一跳 MAC</strong>：把 IP 包重新封装成帧，目的 MAC 是下一跳路由器或目标主机的 MAC。</li>
+<li><strong>NAT</strong>：家用路由器常集成 NAT，出内网时改写源 IP&#x2F;端口。</li>
+</ul>
+<p>路由器每经过一跳都会<strong>重写链路层帧头</strong>（源&#x2F;目的 MAC 变成当前链路的），但 IP 层的源&#x2F;目的 IP 通常不变（NAT 除外）。</p>
+<h3 id="核心对比"><a href="#核心对比" class="headerlink" title="核心对比"></a>核心对比</h3><table>
+<thead>
+<tr>
+<th align="left">维度</th>
+<th align="left">交换机</th>
+<th align="left">路由器</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">工作层次</td>
+<td align="left">数据链路层（二层）</td>
+<td align="left">网络层（三层）</td>
+</tr>
+<tr>
+<td align="left">转发依据</td>
+<td align="left">目的 MAC 地址</td>
+<td align="left">目的 IP 地址</td>
+</tr>
+<tr>
+<td align="left">作用范围</td>
+<td align="left">同一局域网&#x2F;网段内</td>
+<td align="left">不同网络之间</td>
+</tr>
+<tr>
+<td align="left">地址表</td>
+<td align="left">MAC 地址表</td>
+<td align="left">路由表</td>
+</tr>
+<tr>
+<td align="left">广播域</td>
+<td align="left">默认不隔离广播域（VLAN 可隔离）</td>
+<td align="left">隔离广播域</td>
+</tr>
+<tr>
+<td align="left">典型位置</td>
+<td align="left">接入层、机房内</td>
+<td align="left">网络出口、网间互联</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>交换机在局域网内按 MAC 地址把帧送到正确端口，路由器在不同网络之间按 IP 地址选择路径转发数据包；交换机管“同一张网里怎么走”，路由器管“不同网之间怎么连”。</p>
+</blockquote>
+<h1 id="网络拓扑图"><a href="#网络拓扑图" class="headerlink" title="网络拓扑图"></a>网络拓扑图</h1><p>不带安全产品</p>
+<img src="/img/connect02.png">
+
+<p>带</p>
+<img src="/img/connect01.png">
+
+
+
+
+
+<h1 id="提热洞"><a href="#提热洞" class="headerlink" title="提热洞"></a>提热洞</h1><h2 id="Web-服务器"><a href="#Web-服务器" class="headerlink" title="Web 服务器"></a>Web 服务器</h2><ol>
+<li>Nginx<ul>
+<li>路径遍历 &#x2F; 目录穿越：配置错误（<code>alias</code> 配置不当）造成，很常见；</li>
+<li>未配置正确的访问控制、目录列表开启（autoindex）；</li>
+<li>解析漏洞（旧版本，比如 FastCGI 配合不当导致任意文件解析）；</li>
+<li>缓冲区溢出（低版本，现在生产少，了解即可）；</li>
+<li>请求走私（HTTP Request Smuggling）。</li>
+</ul>
+</li>
+<li>Apache httpd<ul>
+<li>目录遍历、目录列表泄露；</li>
+<li><code>.htaccess</code> 配置绕过；</li>
+<li>旧版本路径解析漏洞；</li>
+<li>HTTP 请求走私。</li>
+</ul>
+</li>
+</ol>
+<h2 id="Web-容器（中间件）"><a href="#Web-容器（中间件）" class="headerlink" title="Web 容器（中间件）"></a>Web 容器（中间件）</h2><ol>
+<li>Tomcat<ul>
+<li>AJP 协议漏洞（CVE-2020-1938，Ghostcat，文件读取，面试很爱问）；</li>
+<li>弱口令 + 后台管理页面部署 WAR 包 getshell；</li>
+<li>错误配置导致目录遍历、源码泄露；</li>
+<li>PUT 方法开启造成任意文件上传；</li>
+<li>版本低带来的一些反序列化（这个看版本，按需学习）。</li>
+</ul>
+</li>
+</ol>
+<h2 id="缓存、消息队列类中间件"><a href="#缓存、消息队列类中间件" class="headerlink" title="缓存、消息队列类中间件"></a>缓存、消息队列类中间件</h2><ol>
+<li>Redis<ul>
+<li>Redis 未授权访问（最热门！无密码直接连接，写 webshell、写 ssh 公钥）；</li>
+<li>Redis 弱口令；</li>
+<li>Redis 主从复制漏洞（主从同步恶意加载模块，CVE-2022-0543）；</li>
+<li>配置不当配合定时任务提权。</li>
+</ul>
+</li>
+<li>RabbitMQ<ul>
+<li>管理控制台未授权访问 &#x2F; 弱口令；</li>
+<li>配置泄露、消息内容敏感信息泄露。</li>
+</ul>
+</li>
+<li>Kafka<ul>
+<li>未授权访问，随意读写 topic；</li>
+<li>协议层面非法消费、敏感数据泄露。</li>
+</ul>
+</li>
+</ol>
+<h2 id="DBMS-数据库"><a href="#DBMS-数据库" class="headerlink" title="DBMS 数据库"></a>DBMS 数据库</h2><ol>
+<li>MySQL<ul>
+<li>SQL 注入（不是数据库本身漏洞，是上层应用漏洞，但和数据库强相关）；</li>
+<li>MySQL 未授权访问、弱口令；</li>
+<li>自定义函数 UDF 提权（老版本利用）；</li>
+<li><code>LOAD_FILE</code> &#x2F; <code>INTO OUTFILE</code>，配置 <code>secure_file_priv</code> 不当造成文件读写；</li>
+<li>权限配置不当（高权限账号外流）。</li>
+</ul>
+</li>
+<li>PostgreSQL<ul>
+<li>函数注入、高权限下文件读写；</li>
+<li>未授权、弱口令。</li>
+</ul>
+</li>
+<li>MongoDB（NoSQL 数据库）<ul>
+<li>NoSQL 注入（应用层漏洞，区别于传统 SQL 注入）；</li>
+<li>MongoDB 未授权访问、弱口令（非常常见）；</li>
+<li>配置不当，开启 REST、HTTP 接口导致信息泄露；</li>
+<li>权限配置不合理，普通账号拥有读写甚至删除全部集合的权限；</li>
+<li>历史版本存在原生远程代码执行、命令注入类漏洞（有对应 CVE）。</li>
+</ul>
+</li>
+</ol>
+<hr>
+<p>现在更加深了对网络通信、内网的了解了，good</p>
+<h2 id="PS：Java-组件热洞"><a href="#PS：Java-组件热洞" class="headerlink" title="PS：Java 组件热洞"></a>PS：Java 组件热洞</h2><ul>
+<li><strong>Fastjson</strong> <ul>
+<li>JSON 解析库（Java 生态），反序列化漏洞  </li>
+<li>含CVE-2017-0199、CVE-2017-1000020、CVE-2022-25255 等</li>
+</ul>
+</li>
+<li><strong>Shiro</strong> <ul>
+<li>权限框架（Java 生态），RememberMe 反序列化  </li>
+<li>CVE-2016-4437 等</li>
+</ul>
+</li>
+<li><strong>WebLogic</strong> <ul>
+<li>Java EE 应用服务器（Java 生态），反序列化、T3 协议漏洞、管理控制台风险</li>
+<li>CVE-2017-10271、CVE-2019-2725、CVE-2023-21839 等</li>
+</ul>
+</li>
+<li><strong>Jackson</strong></li>
+</ul>
+<hr>
+<hr>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a target="_blank" rel="noopener" href="http://www.baidu.com">Teaaa</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="http://example.com/Connect/">http://example.com/Connect/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="http://example.com" target="_blank">choco</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E7%AB%AF%E5%8F%A3/">端口</a><a class="post-meta__tags" href="/tags/%E5%8D%8F%E8%AE%AE/">协议</a><a class="post-meta__tags" href="/tags/%E8%AE%A1%E7%BD%91/">计网</a><a class="post-meta__tags" href="/tags/%E4%B8%AD%E9%97%B4%E4%BB%B6/">中间件</a><a class="post-meta__tags" href="/tags/%E7%BD%91%E5%B7%A5/">网工</a></div><div class="post-share"><div class="social-share" data-image="/img/head.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/Redis/" title="Redis未授权访问及其核心机制"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Redis未授权访问及其核心机制</div></div><div class="info-2"><div class="info-item-1">这是我学过最简单的一个，不过现在终于理解内网渗透的时候提权的重要性了。  RedisRedis（Remote Dictionary Server）是一个开源的内存数据结构存储系统，用 ANSI C语音 编写的内存型键值数据库 &#x2F; 缓存系统。它把所有数据存放在内存中，因此读写速度极快，典型操作延迟在微秒级别，单实例每秒可处理超过 10 万次操作。  读写全在内存、单线程事件循环、性能极高，所以大量 Web 站点把它放在内网或直接暴露在公网给后端程序连接。  Redis 支持丰富的数据类型，包括字符串、哈希、列表、集合、有序集合、流、JSON 以及向量集合等。这些类型对应不同的业务场景：字符串用于缓存和计数器，有序集合适合排行榜，流可用于事件日志，向量集合则面向语义搜索和推荐系统。 在实际应用中，Redis 主要承担以下角色：  缓存：将频繁访问的数据放在内存中，减轻数据库压力。 会话管理：跨节点共享用户登录状态。 实时分析：追踪指标和计数器。 消息队列：用列表或流实现轻量级任务队列。   虽然数据主要在内存中处理，Redis 也提供 RDB 快照和 AOF 日志两种持久化...</div></div></div></a><a class="pagination-related" href="/Protocol/" title="记录支撑现代互联网运转的个核心网络协议"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">记录支撑现代互联网运转的个核心网络协议</div></div><div class="info-2"><div class="info-item-1"> 此文主要是记录一下网络通信中的核心协议，皆为 AI 生成，注意甄别。 重点是理解网络之间知如何通信的，见下文：  TCP&#x2F;IP 四层与 OSI 七层OSI 七层：盘点那些我一直没搞清楚的计网、内网、网工相关的东西 | choco DNS：SQL常见注入方式总结 | choco OSI 七层模型及每层可能会出现的攻击   层级 核心功能 典型协议 该层常见攻击    7 应用层Application 面向用户 &#x2F; 应用，提供业务服务，是程序直接交互的一层 HTTP&#x2F;HTTPS、DNS、FTP、SSH、SMTP Web 漏洞（Top10）、DNS 劫持 &#x2F; 投毒、FTP 弱口令、邮件钓鱼、应用层 DDoS（HTTP 洪水）   6 表示层Presentation 数据格式转换、编码、加密解密、压缩；统一双方理解的数据格式 TLS&#x2F;SSL、Base64、gzip SSL 剥离、证书伪造、TLS 降级攻击、恶意编码绕过（编码绕过 WAF）   5 会话层Session 建立、管理、断开两端会话，同步会话状态 RPC、NetBIOS 会话...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/net/" title="盘点那些我一直没搞清楚的计网、内网、网工相关的东西"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-01</div><div class="info-item-2">盘点那些我一直没搞清楚的计网、内网、网工相关的东西</div></div><div class="info-2"><div class="info-item-1">学英语：Intranet 此文要点不全是内网专属知识，但绝大多数场景都用来解决内网互通、外网访问内网的问题（应该是网络工程相关的内容吧），所以放在一块。主要是记录我之前不理解然后误解甚至乱想的一些东西，可能有点乱，想起来啥记啥吧。 关于内网的基本组成的内容其实在 CTFShow 入门内网渗透一文的末尾中有总结过。链接：CTFShow入门内网渗透 | choco 内网渗透流程：渗透测试与内网渗透流程及横向移动边界 | choco 持续更新。。。  CONTENT 反向代理 反现代理现成例子 TCP&#x2F;IP 协议回顾 端口转发&amp;端口映射 内网穿透 常见端口对应服务 端口与路径 服务器返回的状态码对应含义 VPN 是什么 堡垒机是什么 内网渗透基本流程    反向代理听起来很高级，简单理解就是：外网用户，访问代理，代理转给内网后端服务，再把结果返回。（例：Nginx 放公网，代理内网 Web） 客户端以为访问的就是目标服务，实际上访问的是反向代理。客户端不知道后端真实服务器存在。 即：角色：帮后端服务 “接请求”，对外统一入口 反向体现在哪里？反向代理的反向是和正向代理...</div></div></div></a><a class="pagination-related" href="/Protocol/" title="记录支撑现代互联网运转的个核心网络协议"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-26</div><div class="info-item-2">记录支撑现代互联网运转的个核心网络协议</div></div><div class="info-2"><div class="info-item-1"> 此文主要是记录一下网络通信中的核心协议，皆为 AI 生成，注意甄别。 重点是理解网络之间知如何通信的，见下文：  TCP&#x2F;IP 四层与 OSI 七层OSI 七层：盘点那些我一直没搞清楚的计网、内网、网工相关的东西 | choco DNS：SQL常见注入方式总结 | choco OSI 七层模型及每层可能会出现的攻击   层级 核心功能 典型协议 该层常见攻击    7 应用层Application 面向用户 &#x2F; 应用，提供业务服务，是程序直接交互的一层 HTTP&#x2F;HTTPS、DNS、FTP、SSH、SMTP Web 漏洞（Top10）、DNS 劫持 &#x2F; 投毒、FTP 弱口令、邮件钓鱼、应用层 DDoS（HTTP 洪水）   6 表示层Presentation 数据格式转换、编码、加密解密、压缩；统一双方理解的数据格式 TLS&#x2F;SSL、Base64、gzip SSL 剥离、证书伪造、TLS 降级攻击、恶意编码绕过（编码绕过 WAF）   5 会话层Session 建立、管理、断开两端会话，同步会话状态 RPC、NetBIOS 会话...</div></div></div></a><a class="pagination-related" href="/Redis/" title="Redis未授权访问及其核心机制"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-29</div><div class="info-item-2">Redis未授权访问及其核心机制</div></div><div class="info-2"><div class="info-item-1">这是我学过最简单的一个，不过现在终于理解内网渗透的时候提权的重要性了。  RedisRedis（Remote Dictionary Server）是一个开源的内存数据结构存储系统，用 ANSI C语音 编写的内存型键值数据库 &#x2F; 缓存系统。它把所有数据存放在内存中，因此读写速度极快，典型操作延迟在微秒级别，单实例每秒可处理超过 10 万次操作。  读写全在内存、单线程事件循环、性能极高，所以大量 Web 站点把它放在内网或直接暴露在公网给后端程序连接。  Redis 支持丰富的数据类型，包括字符串、哈希、列表、集合、有序集合、流、JSON 以及向量集合等。这些类型对应不同的业务场景：字符串用于缓存和计数器，有序集合适合排行榜，流可用于事件日志，向量集合则面向语义搜索和推荐系统。 在实际应用中，Redis 主要承担以下角色：  缓存：将频繁访问的数据放在内存中，减轻数据库压力。 会话管理：跨节点共享用户登录状态。 实时分析：追踪指标和计数器。 消息队列：用列表或流实现轻量级任务队列。   虽然数据主要在内存中处理，Redis 也提供 RDB 快照和 AOF 日志两种持久化...</div></div></div></a><a class="pagination-related" href="/Log4j2/" title="Nginx反代Log4j2的RCE漏洞容器搭建及CVSS评分简介"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-12</div><div class="info-item-2">Nginx反代Log4j2的RCE漏洞容器搭建及CVSS评分简介</div></div><div class="info-2"><div class="info-item-1">简介大家常说的 Log4j2 漏洞一般指 Log4Shell，即 CVE‑2021‑44228：Apache Log4j2 远程代码执行漏洞，是 2021 年底爆发、CVSS 满分 10 的高危远程代码执行漏洞；后续还有几个配套漏洞，需要区分开 居然是满分的，这得看一看怎么个事，此文先写容器搭建及注意事项，下文再写利用以及分析，不过开始需要先介绍一下什么是 CVSS 评分？ CONTENT CVSS 介绍 Apache Log4j2 JNDI 注入漏洞介绍 Docker 搭建  Log4j2 靶场 含 Nginx 反代 添加自定义日志字段 Bind mount 挂载实现日志存储     CVSS 评分CVSS &#x3D; Common Vulnerability Scoring System，通用漏洞评分系统，由 FIRST 维护，是一套开源、厂商中立的标准框架，用来量化安全漏洞的严重程度，分值范围 0.0～10.0，10 分最严重 它不是直接等于业务风险，只是漏洞本身严重度的参考指标；一般配合资产重要性、实际环境再做风险判断。 CVSS 版本历程 v2：低、中、高（已逐步不再...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/head.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Teaaa</div><div class="author-info-description">一万年太久只争朝夕</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">60</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">62</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">0</div></a></div><a id="card-info-btn"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">写着玩的，若有问题望指出😲</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TCP-IP-%E5%9B%9B%E5%B1%82%E6%A8%A1%E5%9E%8B%EF%BC%9A"><span class="toc-number">1.</span> <span class="toc-text">TCP&#x2F;IP 四层模型：</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%80%9A%E4%BF%A1%E6%96%B9%E5%BC%8F"><span class="toc-number"></span> <span class="toc-text">通信方式</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%AC%E6%9C%BA%E8%BF%9B%E7%A8%8B%E7%9A%84%E9%80%9A%E4%BF%A1%E6%96%B9%E5%BC%8F"><span class="toc-number">1.</span> <span class="toc-text">本机进程的通信方式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%A8%E4%B8%BB%E6%9C%BA%E9%80%9A%E4%BF%A1"><span class="toc-number">2.</span> <span class="toc-text">跨主机通信</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E9%A1%BB%E7%9F%A5"><span class="toc-number"></span> <span class="toc-text">端口须知</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E5%93%AA%E6%9D%A5"><span class="toc-number">1.</span> <span class="toc-text">端口哪来</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%8D%E5%8A%A1%E5%99%A8%E7%AB%AF%E5%8F%A3%E9%9D%A2%E5%90%91-%E2%80%9C%E8%A2%AB%E2%80%9D-%E8%AE%BF%E9%97%AE%EF%BC%88%EF%BC%81%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">服务器端口面向 “被” 访问（！）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%8B%E5%AD%90"><span class="toc-number">2.1.</span> <span class="toc-text">例子</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E5%B1%9E%E4%BA%8E%E4%BC%A0%E8%BE%93%E5%B1%82"><span class="toc-number">3.</span> <span class="toc-text">端口属于传输层</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%BB%E7%BB%93%EF%BC%9A"><span class="toc-number">3.1.</span> <span class="toc-text">总结：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E7%BC%96%E5%8F%B7%E8%8C%83%E5%9B%B4"><span class="toc-number">4.</span> <span class="toc-text">端口编号范围</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E7%AB%AF%E5%8F%A3%E5%AF%B9%E5%BA%94%E6%9C%8D%E5%8A%A1"><span class="toc-number">5.</span> <span class="toc-text">常见端口对应服务</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%80%9A%E4%BF%A1%E4%B9%8B%E7%AB%AF%E5%8F%A3"><span class="toc-number"></span> <span class="toc-text">通信之端口</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E5%85%83%E7%BB%84%EF%BC%88%E6%A0%87%E8%AF%86%E4%B8%80%E6%9D%A1%E9%80%9A%E4%BF%A1%E6%B5%81%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">四元组（标识一条通信流）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%A2%E6%88%B7%E7%AB%AF%E9%AB%98%E4%BD%8D%E7%AB%AF%E5%8F%A3%E8%BF%9B%E8%A1%8C%E9%80%9A%E4%BF%A1%EF%BC%9A"><span class="toc-number">2.</span> <span class="toc-text">客户端高位端口进行通信：</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B"><span class="toc-number"></span> <span class="toc-text">完整流程</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%8D%E5%8A%A1%E5%99%A8%E4%BE%A7%EF%BC%9AHTTPS-%E6%9C%8D%E5%8A%A1%E7%9B%91%E5%90%AC%E5%BB%BA%E7%AB%8B%E6%B5%81%E7%A8%8B%EF%BC%88%E4%BB%A5-Nginx-%E4%B8%BE%E4%BE%8B%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">服务器侧：HTTPS 服务监听建立流程（以 Nginx 举例）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B7%E4%BD%93%E7%BB%86%E8%8A%82%EF%BC%9A"><span class="toc-number">1.1.</span> <span class="toc-text">具体细节：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B5%8F%E8%A7%88%E5%99%A8%E4%BE%A7%EF%BC%9A%E5%8F%91%E8%B5%B7%E8%AE%BF%E9%97%AE%E3%80%81%E5%88%86%E9%85%8D%E6%BA%90%E7%AB%AF%E5%8F%A3%E3%80%81%E9%80%9A%E4%BF%A1%E6%B5%81%E7%A8%8B"><span class="toc-number">2.</span> <span class="toc-text">浏览器侧：发起访问、分配源端口、通信流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%85%B7%E4%BD%93%E7%BB%86%E8%8A%82%EF%BC%9A-1"><span class="toc-number">2.1.</span> <span class="toc-text">具体细节：</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%B9%E7%85%A7%E5%B0%8F%E7%BB%93"><span class="toc-number">3.</span> <span class="toc-text">对照小结</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E4%B8%8E%E5%85%B6%E5%AF%B9%E5%BA%94%E6%9C%8D%E5%8A%A1%E8%81%94%E7%B3%BB"><span class="toc-number"></span> <span class="toc-text">端口与其对应服务联系</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%81%94%E7%B3%BB"><span class="toc-number">1.</span> <span class="toc-text">联系</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%8C%85%E5%90%ABweb%E6%9C%8D%E5%8A%A1%E5%90%97%EF%BC%9F"><span class="toc-number">1.1.</span> <span class="toc-text">中间件包含web服务吗？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E9%97%B4%E4%BB%B6%E5%8C%85%E5%90%AB%E6%95%B0%E6%8D%AE%E5%BA%93%E7%AE%A1%E7%90%86%E7%B3%BB%E7%BB%9F%EF%BC%88DBMS%EF%BC%89%E5%90%97%EF%BC%9F"><span class="toc-number">1.2.</span> <span class="toc-text">中间件包含数据库管理系统（DBMS）吗？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Web-%E6%9C%8D%E5%8A%A1%E7%A8%8B%E5%BA%8F"><span class="toc-number">2.</span> <span class="toc-text">Web 服务程序</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%88%86%E7%B1%BB-%E8%AF%A6%E7%BB%86%E8%AF%B4%E6%98%8E%E3%80%81%E4%BB%A3%E8%A1%A8%E7%A8%8B%E5%BA%8F"><span class="toc-number">2.1.</span> <span class="toc-text">分类 + 详细说明、代表程序</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#1-%E7%8B%AC%E7%AB%8B-Web-%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="toc-number">2.1.1.</span> <span class="toc-text">1. 独立 Web 服务器</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#2-Web-%E5%AE%B9%E5%99%A8%EF%BC%88Servlet-%E5%AE%B9%E5%99%A8%EF%BC%8CJava-%E4%B8%BA%E4%B8%BB%EF%BC%89"><span class="toc-number">2.1.2.</span> <span class="toc-text">2. Web 容器（Servlet 容器，Java 为主）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#3-%E6%A1%86%E6%9E%B6%E5%86%85%E7%BD%AE-%E5%BC%80%E5%8F%91%E7%94%A8-Web-%E6%9C%8D%E5%8A%A1"><span class="toc-number">2.1.3.</span> <span class="toc-text">3. 框架内置 &#x2F; 开发用 Web 服务</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8C%BA%E5%88%86"><span class="toc-number">2.2.</span> <span class="toc-text">区分</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Web-%E6%9C%8D%E5%8A%A1%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F%E4%B8%80%E8%88%AC%E9%92%88%E5%AF%B9-HTTP-s-%E6%9C%8D%E5%8A%A1%E5%90%97%EF%BC%9F"><span class="toc-number">2.3.</span> <span class="toc-text">Web 服务应用程序一般针对 HTTP&#x2F;s 服务吗？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%AD%E9%97%B4%E4%BB%B6"><span class="toc-number">3.</span> <span class="toc-text">中间件</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%B8%B8%E8%A7%81%E5%88%86%E7%B1%BB-%E4%BE%8B%E5%AD%90"><span class="toc-number">3.1.</span> <span class="toc-text">常见分类 + 例子</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%B9%E6%98%93%E6%B7%B7%E6%B7%86%E7%9A%84%E8%BE%B9%E7%95%8C"><span class="toc-number">3.2.</span> <span class="toc-text">容易混淆的边界</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#PS%EF%BC%9A%E4%BA%A4%E6%8D%A2%E6%9C%BA%E4%B8%8E%E8%B7%AF%E7%94%B1%E5%99%A8"><span class="toc-number"></span> <span class="toc-text">PS：交换机与路由器</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%A4%E6%8D%A2%E6%9C%BA%EF%BC%9A%E5%B1%80%E5%9F%9F%E7%BD%91%E5%86%85%E7%9A%84%E2%80%9C%E5%B8%A7%E8%BD%AC%E5%8F%91%E5%99%A8%E2%80%9D"><span class="toc-number">1.</span> <span class="toc-text">交换机：局域网内的“帧转发器”</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%AF%E7%94%B1%E5%99%A8%EF%BC%9A%E7%BD%91%E7%BB%9C%E4%B9%8B%E9%97%B4%E7%9A%84%E2%80%9C%E8%B7%AF%E5%BE%84%E9%80%89%E6%8B%A9%E5%99%A8%E2%80%9D"><span class="toc-number">2.</span> <span class="toc-text">路由器：网络之间的“路径选择器”</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%AF%B9%E6%AF%94"><span class="toc-number">2.1.</span> <span class="toc-text">核心对比</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E7%BD%91%E7%BB%9C%E6%8B%93%E6%89%91%E5%9B%BE"><span class="toc-number"></span> <span class="toc-text">网络拓扑图</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%8F%90%E7%83%AD%E6%B4%9E"><span class="toc-number"></span> <span class="toc-text">提热洞</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Web-%E6%9C%8D%E5%8A%A1%E5%99%A8"><span class="toc-number">1.</span> <span class="toc-text">Web 服务器</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Web-%E5%AE%B9%E5%99%A8%EF%BC%88%E4%B8%AD%E9%97%B4%E4%BB%B6%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">Web 容器（中间件）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BC%93%E5%AD%98%E3%80%81%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97%E7%B1%BB%E4%B8%AD%E9%97%B4%E4%BB%B6"><span class="toc-number">3.</span> <span class="toc-text">缓存、消息队列类中间件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#DBMS-%E6%95%B0%E6%8D%AE%E5%BA%93"><span class="toc-number">4.</span> <span class="toc-text">DBMS 数据库</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PS%EF%BC%9AJava-%E7%BB%84%E4%BB%B6%E7%83%AD%E6%B4%9E"><span class="toc-number">5.</span> <span class="toc-text">PS：Java 组件热洞</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Redis/" title="Redis未授权访问及其核心机制">Redis未授权访问及其核心机制</a><time datetime="2026-12-28T16:07:56.116Z" title="发表于 2026-12-29 00:07:56">2026-12-29</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Connect/" title="那些我一直没搞清楚的网络通信相关细节">那些我一直没搞清楚的网络通信相关细节</a><time datetime="2026-12-27T06:30:32.573Z" title="发表于 2026-12-27 14:30:32">2026-12-27</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Teaaa</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.7.1.260810</a></span></div><div class="footer_custom_text">navy~</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.7.1.260810"></script><script src="/js/main.js?v=5.7.1.260810"></script><div class="js-pjax"></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-fluttering-ribbon.min.js"></script><script id="canvas_nest" defer="defer" color="220,100,40" opacity="0.7" zIndex="-1" count="99" mobile="false" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/dist/canvas-nest.min.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.7.1.260810"></script></div></div></body></html>
